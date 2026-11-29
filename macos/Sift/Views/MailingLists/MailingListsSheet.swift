@@ -69,7 +69,7 @@ struct MailingListsSheet: View {
                 }
             }
         } else {
-            ProgressView("Loading mailing lists...")
+            ProgressView("Loading mailing lists…")
         }
     }
 

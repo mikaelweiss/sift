@@ -112,7 +112,7 @@ struct JunkSheet: View {
                 }
             }
         } else if isLoading {
-            ProgressView("Reading Junk...")
+            ProgressView("Reading Junk…")
         }
     }
 

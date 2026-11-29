@@ -218,7 +218,7 @@ final class AppState {
     func updateServerBinary() async {
         guard let conn = connection else { return }
         isUpdatingServer = true
-        updateProgressMessage = "Preparing update..."
+        updateProgressMessage = "Preparing update…"
         defer {
             isUpdatingServer = false
             updateProgressMessage = ""

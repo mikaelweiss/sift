@@ -37,7 +37,7 @@ struct OnboardingView: View {
     @State private var pairRequestID = ""
     @State private var pairVerificationCode = ""
     @State private var cliPairCode = ""
-    @State private var pairStatusText = "Waiting for approval on an already paired Mac..."
+    @State private var pairStatusText = "Waiting for approval on an already paired Mac…"
     @State private var pairPollTask: Task<Void, Never>?
 
     // Step 2: Credentials
@@ -251,7 +251,7 @@ struct OnboardingView: View {
                                 }
                             }
                             .labelsHidden()
-                            Button("Browse...") {
+                            Button("Browse…") {
                                 pickSSHKey()
                             }
                         }
@@ -419,7 +419,7 @@ struct OnboardingView: View {
                 if isDeploying {
                     ProgressView().controlSize(.small)
                 }
-                Text(isDeploying ? "Setting up your Sift server..." : "Setup status")
+                Text(isDeploying ? "Setting up your Sift server…" : "Setup status")
                     .font(.headline)
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -574,7 +574,7 @@ struct OnboardingView: View {
             let req = try await client.requestPair(deviceName: deviceName)
             pairRequestID = req.requestID
             pairVerificationCode = req.verificationCode
-            pairStatusText = "Waiting for approval on an already paired Mac..."
+            pairStatusText = "Waiting for approval on an already paired Mac…"
 
             pairPollTask = Task {
                 while !Task.isCancelled {
@@ -662,7 +662,7 @@ struct OnboardingView: View {
                 return
             }
 
-            deployLogs.append("Pairing this Mac over pinned TLS...")
+            deployLogs.append("Pairing this Mac over pinned TLS…")
             let baseURL = URL(string: "https://\(result.host):\(result.port)")!
             let bootstrapClient = APIClient(baseURL: baseURL, token: nil, tlsFingerprint: result.tlsFingerprint)
             let deviceName = Host.current().localizedName ?? "Mac"
@@ -680,7 +680,7 @@ struct OnboardingView: View {
             )
             let client = APIClient(connection: conn)
 
-            deployLogs.append("Saving iCloud Mail and AI settings...")
+            deployLogs.append("Saving iCloud Mail and AI settings…")
             var cfg = AppSettings()
             cfg.imapUsername = icloudEmail.trimmingCharacters(in: .whitespaces)
             cfg.imapPassword = icloudAppPassword.trimmingCharacters(in: .whitespaces)
@@ -690,7 +690,7 @@ struct OnboardingView: View {
             cfg.deleteEnabled = permanentDeleteOn
             _ = try await client.updateSettings(cfg)
 
-            deployLogs.append("Applying selected spam categories...")
+            deployLogs.append("Applying selected spam categories…")
             let existingCats = try await client.listCategories()
             for draft in draftCategories {
                 if draft.isCustom {
@@ -701,7 +701,7 @@ struct OnboardingView: View {
                 }
             }
 
-            deployLogs.append("Verifying iCloud IMAP and Jev API...")
+            deployLogs.append("Verifying iCloud IMAP and Jev API…")
             let imapCheck = try await client.validateIMAP(host: cfg.imapHost, port: cfg.imapPort, username: cfg.imapUsername, password: cfg.imapPassword ?? "")
             if !imapCheck.ok {
                 deployLogs.append("Warning: IMAP check reported \(imapCheck.error)")

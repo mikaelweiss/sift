@@ -229,9 +229,9 @@ struct HistoricalScanView: View {
         let mode = job.dryRun ? "Dry Run" : "Live"
         if job.status == "applying" {
             if let folder = job.currentMailbox, !folder.isEmpty {
-                return "Applying results in \(folder)..."
+                return "Applying results in \(folder)…"
             }
-            return "Applying dry run results..."
+            return "Applying dry run results…"
         }
         if job.status == "applied" {
             return "Applied (\(job.dateRange))"

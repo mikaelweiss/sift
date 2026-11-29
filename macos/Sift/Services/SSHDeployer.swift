@@ -115,7 +115,7 @@ enum SSHDeployer {
             throw DeployError.missingBinary("sift-darwin-\(arch)")
         }
 
-        progress("Installing sift binary on this Mac...")
+        progress("Installing sift binary on this Mac…")
         let dstPath = localBinaryPath()
         let dstURL = URL(fileURLWithPath: dstPath)
         try FileManager.default.createDirectory(at: dstURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -125,7 +125,7 @@ enum SSHDeployer {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tmpURL.path)
         _ = try FileManager.default.replaceItemAt(dstURL, withItemAt: tmpURL)
 
-        progress("Configuring launchd background agent...")
+        progress("Configuring launchd background agent…")
         let agentsDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents")
         try FileManager.default.createDirectory(at: agentsDir, withIntermediateDirectories: true)
         let plistURL = agentsDir.appendingPathComponent("org.weisssolutions.sift.server.plist")
@@ -135,12 +135,12 @@ enum SSHDeployer {
         let plistContent = launchAgentPlist(binaryPath: dstPath, port: target.port, logDir: logDir.path)
         try plistContent.write(to: plistURL, atomically: true, encoding: .utf8)
 
-        progress("Starting sift server...")
+        progress("Starting sift server…")
         let uid = String(getuid())
         _ = try? await runLocal(executable: "/bin/launchctl", args: ["bootout", "gui/\(uid)/org.weisssolutions.sift.server"])
         _ = try await runLocal(executable: "/bin/launchctl", args: ["bootstrap", "gui/\(uid)", plistURL.path])
 
-        progress("Waiting for TLS certificate and health...")
+        progress("Waiting for TLS certificate and health…")
         let status = try await waitForLocalStatus(binaryPath: dstPath)
         guard let fp = status.fingerprint, !fp.isEmpty else {
             throw DeployError.invalidServerStatus("TLS fingerprint missing")
@@ -159,18 +159,18 @@ enum SSHDeployer {
         isUpdate: Bool,
         progress: @escaping @Sendable (String) -> Void
     ) async throws -> DeployResult {
-        progress("Detecting remote OS and architecture...")
+        progress("Detecting remote OS and architecture…")
         let info = try await inspectHost(target: target)
         guard let srcURL = bundledBinaryURL(os: info.os, arch: info.arch) else {
             throw DeployError.missingBinary("sift-\(info.os)-\(info.arch)")
         }
 
-        progress("Uploading sift (\(info.os)/\(info.arch)) over SSH...")
+        progress("Uploading sift (\(info.os)/\(info.arch)) over SSH…")
         _ = try await runSSH(target: target, command: "mkdir -p \"$HOME/.local/bin\"")
         try await runSCP(target: target, localPath: srcURL.path, remotePath: ".local/bin/sift.new")
         _ = try await runSSH(target: target, command: "chmod +x \"$HOME/.local/bin/sift.new\" && mv -f \"$HOME/.local/bin/sift.new\" \"$HOME/.local/bin/sift\"")
 
-        progress("Configuring background service...")
+        progress("Configuring background service…")
         if info.os == "linux" {
             let unitCmd = """
             mkdir -p "$HOME/.config/systemd/user"
@@ -213,7 +213,7 @@ enum SSHDeployer {
             _ = try await runSSH(target: target, command: plistCmd)
         }
 
-        progress("Verifying server startup...")
+        progress("Verifying server startup…")
         let status = try await waitForRemoteStatus(target: target)
         guard let fp = status.fingerprint, !fp.isEmpty else {
             throw DeployError.invalidServerStatus("TLS fingerprint missing after startup")

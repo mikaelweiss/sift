@@ -35,7 +35,7 @@ struct SiftApp: App {
                 CheckForUpdatesView(updater: updaterController.updater)
             }
             CommandGroup(replacing: .appSettings) {
-                Button("Settings...") {
+                Button("Settings…") {
                     appState.showSettings = true
                 }
                 .keyboardShortcut(",", modifiers: .command)

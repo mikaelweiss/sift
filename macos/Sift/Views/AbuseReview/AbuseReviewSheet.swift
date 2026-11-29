@@ -117,7 +117,7 @@ struct AbuseReviewSheet: View {
                             } else {
                                 Image(systemName: "arrow.clockwise")
                             }
-                            Text(isSyncingReplies ? "Checking..." : "Check Replies")
+                            Text(isSyncingReplies ? "Checking…" : "Check Replies")
                         }
                     }
                     .controlSize(.small)
@@ -236,7 +236,7 @@ struct AbuseReviewSheet: View {
                     if item.isSending {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
-                            Text("Sending...")
+                            Text("Sending…")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

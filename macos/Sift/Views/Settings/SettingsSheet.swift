@@ -323,7 +323,7 @@ struct SettingsSheet: View {
                         SecureField(appState.settings.hasIMAPPassword == true ? "App-Specific Password (saved, leave blank to keep)" : "App-Specific Password", text: $imapPasswordInput)
                             .textFieldStyle(.roundedBorder)
                         HStack {
-                            Button(isTestingIMAP ? "Testing..." : "Test IMAP Connection") {
+                            Button(isTestingIMAP ? "Testing…" : "Test IMAP Connection") {
                                 Task { await testIMAP() }
                             }
                             .disabled(isTestingIMAP)
@@ -349,7 +349,7 @@ struct SettingsSheet: View {
                         TextField("Model", text: $draftSettings.aiModel)
                             .textFieldStyle(.roundedBorder)
                         HStack {
-                            Button(isTestingAI ? "Testing..." : "Test AI Key") {
+                            Button(isTestingAI ? "Testing…" : "Test AI Key") {
                                 Task { await testAI() }
                             }
                             .disabled(isTestingAI)
@@ -379,11 +379,11 @@ struct SettingsSheet: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        Text("TLS SHA-256: \(conn.tlsFingerprint.prefix(24))...")
+                        Text("TLS SHA-256: \(conn.tlsFingerprint.prefix(24))…")
                             .font(.caption.monospaced())
                             .foregroundStyle(.secondary)
                         HStack {
-                            Button(appState.isUpdatingServer ? "Updating..." : "Reinstall / Update Server Binary") {
+                            Button(appState.isUpdatingServer ? "Updating…" : "Reinstall / Update Server Binary") {
                                 Task { await appState.updateServerBinary() }
                             }
                             .disabled(appState.isUpdatingServer)
