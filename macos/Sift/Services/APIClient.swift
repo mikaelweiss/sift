@@ -315,6 +315,10 @@ final class APIClient {
         try await send("POST", path: "/api/mailing-lists/unsubscribe", body: ["sender": sender])
     }
 
+    func dismissMailingList(sender: String) async throws {
+        _ = try await sendRaw("POST", path: "/api/mailing-lists/dismiss", body: ["sender": sender])
+    }
+
     func abuseHistory() async throws -> AbuseHistoryResponse {
         try await send("GET", path: "/api/abuse/history")
     }

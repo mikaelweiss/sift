@@ -526,6 +526,12 @@ func (s *Store) migrate() error {
 				`ALTER TABLE categories ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0`,
 			},
 		},
+		{
+			version: 9,
+			stmts: []string{
+				`ALTER TABLE mailing_lists ADD COLUMN dismissed_at TEXT NOT NULL DEFAULT ''`,
+			},
+		},
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -1676,7 +1682,7 @@ const legitMailingListFilter = `dmarc_pass = 1 AND flagged = 0 AND julianday(las
 
 func (s *Store) ListLegitMailingLists() ([]MailingList, error) {
 	rows, err := s.db.Query(`SELECT sender, display_name, sender_domain, unsubscribe_url, first_seen, last_seen, last_subject, unsubscribed_at, error
-		FROM mailing_lists WHERE ` + legitMailingListFilter + ` ORDER BY unsubscribed_at != '' ASC, last_seen DESC`)
+		FROM mailing_lists WHERE dismissed_at = '' AND ` + legitMailingListFilter + ` ORDER BY unsubscribed_at != '' ASC, last_seen DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -1707,6 +1713,16 @@ func (s *Store) GetLegitMailingList(sender string) (*MailingList, error) {
 func (s *Store) MarkMailingListResult(sender string, unsubscribedAt, errMsg string) error {
 	_, err := s.db.Exec(`UPDATE mailing_lists SET unsubscribed_at = ?, error = ? WHERE sender = ?`, unsubscribedAt, errMsg, strings.ToLower(strings.TrimSpace(sender)))
 	return err
+}
+
+// DismissMailingList hides the sender from the list for good. Later sightings keep the dismissal.
+func (s *Store) DismissMailingList(sender string) (bool, error) {
+	res, err := s.db.Exec(`UPDATE mailing_lists SET dismissed_at = ? WHERE sender = ?`, time.Now().UTC().Format(time.RFC3339), strings.ToLower(strings.TrimSpace(sender)))
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 func (s *Store) GetRDAPCache(key string) ([]string, bool, error) {

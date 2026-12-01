@@ -99,8 +99,9 @@ All `/api/*` endpoints require `Authorization: Bearer <device_token>` except:
 - `POST /api/junk/delete` (body: `{"uid_validity", "uids": [UID]}`) -> `{"deleted": N}` (permanently deletes listed UIDs that Sift moved to Junk, ignores the rest)
 
 ### Mailing Lists
-- `GET /api/mailing-lists` -> `{"lists": [MailingList]}` (senders that pass DMARC on every message, offer RFC 8058 one-click unsubscribe, were never flagged as abuse-eligible spam, and have mailed for at least 30 days)
+- `GET /api/mailing-lists` -> `{"lists": [MailingList]}` (undismissed senders that pass DMARC on every message, offer RFC 8058 one-click unsubscribe, were never flagged as abuse-eligible spam, and have mailed for at least 30 days)
 - `POST /api/mailing-lists/unsubscribe` (body: `{"sender"}`) -> `MailingList` with `unsubscribed_at` or `error` set
+- `POST /api/mailing-lists/dismiss` (body: `{"sender"}`) -> `204 No Content` (the sender stays out of the list)
 
 ### Abuse Reporting
 - `GET /api/abuse/queue` -> `{"items": [AbuseQueueItem]}` (`status` is `pending` or `sending`)

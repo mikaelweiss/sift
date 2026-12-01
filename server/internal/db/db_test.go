@@ -217,3 +217,30 @@ func TestMailingListNeedsDMARCCleanHistoryAndThirtyDays(t *testing.T) {
 		t.Fatal("flagged sender was returned as legit")
 	}
 }
+
+func TestDismissedMailingListStaysHidden(t *testing.T) {
+	store, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	sighting := func(date string) MailingListSighting {
+		return MailingListSighting{Sender: "legit@news.test", SenderDomain: "news.test", UnsubscribeURL: "https://news.test/u", DMARCPass: true, EmailDate: date, Subject: "Weekly"}
+	}
+	if err := store.RecordMailingListSightings([]MailingListSighting{sighting("2026-09-01T00:00:00Z"), sighting("2026-11-01T00:00:00Z")}); err != nil {
+		t.Fatal(err)
+	}
+	if found, err := store.DismissMailingList("Legit@news.test"); err != nil || !found {
+		t.Fatalf("dismiss found=%v err=%v", found, err)
+	}
+	if err := store.RecordMailingListSightings([]MailingListSighting{sighting("2026-11-20T00:00:00Z")}); err != nil {
+		t.Fatal(err)
+	}
+	lists, err := store.ListLegitMailingLists()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lists) != 0 {
+		t.Fatalf("lists %+v, want none after dismiss", lists)
+	}
+}

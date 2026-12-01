@@ -97,6 +97,12 @@ struct MailingListsSheet: View {
                 }
             }
             Spacer()
+            if !busySenders.contains(list.sender) {
+                Button("Dismiss") {
+                    Task { await dismissList(list) }
+                }
+                .buttonStyle(.borderless)
+            }
             if let done = list.unsubscribedAt, !done.isEmpty {
                 Label("Unsubscribed", systemImage: "checkmark.circle.fill")
                     .font(.caption)
@@ -134,6 +140,19 @@ struct MailingListsSheet: View {
             errorMessage = nil
         } catch {
             errorMessage = "Unsubscribe failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func dismissList(_ list: MailingList) async {
+        guard let client = appState.apiClient else { return }
+        busySenders.insert(list.sender)
+        defer { busySenders.remove(list.sender) }
+        do {
+            try await client.dismissMailingList(sender: list.sender)
+            lists?.removeAll { $0.sender == list.sender }
+            errorMessage = nil
+        } catch {
+            errorMessage = "Dismiss failed: \(error.localizedDescription)"
         }
     }
 }

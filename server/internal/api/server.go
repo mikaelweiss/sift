@@ -114,6 +114,7 @@ func (s *Server) Handler() http.Handler {
 
 	mux.Handle("GET /api/mailing-lists", s.requireAuth(http.HandlerFunc(s.handleListMailingLists)))
 	mux.Handle("POST /api/mailing-lists/unsubscribe", s.requireAuth(http.HandlerFunc(s.handleUnsubscribe)))
+	mux.Handle("POST /api/mailing-lists/dismiss", s.requireAuth(http.HandlerFunc(s.handleDismissMailingList)))
 
 	mux.Handle("GET /api/abuse/queue", s.requireAuth(http.HandlerFunc(s.handleListAbuseQueue)))
 	mux.Handle("POST /api/abuse/{id}/approve", s.requireAuth(http.HandlerFunc(s.handleApproveAbuse)))
@@ -766,6 +767,26 @@ func (s *Server) handleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 	}
 	list.UnsubscribedAt, list.Error = unsubscribedAt, errMsg
 	writeJSON(w, http.StatusOK, list)
+}
+
+func (s *Server) handleDismissMailingList(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Sender string `json:"sender"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	found, err := s.store.DismissMailingList(body.Sender)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if !found {
+		writeError(w, http.StatusNotFound, "mailing list not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) handleAbuseHistory(w http.ResponseWriter, _ *http.Request) {
