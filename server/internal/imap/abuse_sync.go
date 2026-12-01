@@ -139,6 +139,7 @@ func SyncAbuseReplies(ctx context.Context, store *db.Store, abuseSvc *abuse.Serv
 		}
 
 		var toArchive []goimap.UID
+		var archiveAudits []db.AuditEntry
 		bodySection := &goimap.FetchItemBodySection{
 			Peek:    true,
 			Partial: &goimap.SectionPartial{Offset: 0, Size: maxFetchBytes},
@@ -176,18 +177,34 @@ func SyncAbuseReplies(ctx context.Context, store *db.Store, abuseSvc *abuse.Serv
 				if reply != nil && reply.Outcome == abuse.OutcomeActionTaken {
 					res.BansFound++
 				}
-				if !strings.EqualFold(mailbox, boxes.archive) {
+				if to, touched := auditDestination("archive", mailbox, boxes); touched {
 					toArchive = append(toArchive, msg.UID)
+					archiveAudits = append(archiveAudits, db.AuditEntry{
+						Action:      db.AuditActionArchive,
+						Trigger:     db.AuditTriggerAbuseSync,
+						FromMailbox: mailbox,
+						ToMailbox:   to,
+						MessageID:   input.MessageID,
+						Sender:      input.SenderEmail,
+						Subject:     input.Subject,
+						Detail:      "Abuse report reply",
+					})
 				}
 			}
 		}
 
 		if len(toArchive) > 0 {
-			if err := archiveMessages(c, toArchive, mailbox, boxes); err != nil {
+			err := archiveMessages(c, toArchive, mailbox, boxes)
+			if err != nil {
 				log.Printf("abuse sync archive %q: %v", mailbox, err)
 			} else {
 				res.Archived += len(toArchive)
 			}
+			outcome, errMsg := db.AuditOutcome(err)
+			for i := range archiveAudits {
+				archiveAudits[i].Outcome, archiveAudits[i].Error = outcome, errMsg
+			}
+			_ = store.RecordAudit(archiveAudits...)
 		}
 	}
 

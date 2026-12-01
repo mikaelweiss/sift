@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"net/http"
 	"runtime"
@@ -120,6 +121,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/abuse/{id}/approve", s.requireAuth(http.HandlerFunc(s.handleApproveAbuse)))
 	mux.Handle("POST /api/abuse/{id}/dismiss", s.requireAuth(http.HandlerFunc(s.handleDismissAbuse)))
 	mux.Handle("GET /api/abuse/history", s.requireAuth(http.HandlerFunc(s.handleAbuseHistory)))
+	mux.Handle("GET /api/audit", s.requireAuth(http.HandlerFunc(s.handleListAudit)))
 	mux.Handle("POST /api/abuse/sync", s.requireAuth(http.HandlerFunc(s.handleSyncAbuseReplies)))
 	mux.Handle("DELETE /api/abuse/form-only/{domain}", s.requireAuth(http.HandlerFunc(s.handleDeleteFormOnlyDomain)))
 
@@ -756,10 +758,23 @@ func (s *Server) handleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	unsubscribedAt, errMsg := "", ""
-	if err := s.unsubscriber.OneClick(r.Context(), list.UnsubscribeURL); err != nil {
-		errMsg = err.Error()
+	unsubErr := s.unsubscriber.OneClick(r.Context(), list.UnsubscribeURL)
+	if unsubErr != nil {
+		errMsg = unsubErr.Error()
 	} else {
 		unsubscribedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	outcome, _ := db.AuditOutcome(unsubErr)
+	if err := s.store.RecordAudit(db.AuditEntry{
+		Action:  db.AuditActionUnsubscribe,
+		Outcome: outcome,
+		Error:   errMsg,
+		Trigger: db.AuditTriggerUser,
+		Sender:  list.Sender,
+		Subject: list.LastSubject,
+		Detail:  list.DisplayName,
+	}); err != nil {
+		log.Printf("unsubscribe %s record audit failed: %v", list.Sender, err)
 	}
 	if err := s.store.MarkMailingListResult(list.Sender, unsubscribedAt, errMsg); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -787,6 +802,33 @@ func (s *Server) handleDismissMailingList(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) handleListAudit(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	filter := db.AuditFilter{Action: q.Get("action"), Outcome: q.Get("outcome"), Query: q.Get("q")}
+	if v := q.Get("before"); v != "" {
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid before")
+			return
+		}
+		filter.BeforeID = id
+	}
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid limit")
+			return
+		}
+		filter.Limit = n
+	}
+	entries, err := s.store.ListAudit(filter)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"entries": entries})
 }
 
 func (s *Server) handleAbuseHistory(w http.ResponseWriter, _ *http.Request) {

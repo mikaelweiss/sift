@@ -149,8 +149,29 @@ func DeleteFromJunk(store *db.Store, uidValidity uint32, uids []uint32) (int, er
 		target.AddNum(goimap.UID(uid))
 		messageIDs = append(messageIDs, ev.MessageID)
 	}
-	if err := expungeUIDs(t.c, target); err != nil {
-		return 0, err
+	expungeErr := expungeUIDs(t.c, target)
+	outcome, errMsg := db.AuditOutcome(expungeErr)
+	audits := make([]db.AuditEntry, 0, len(found))
+	for _, ev := range found {
+		audits = append(audits, db.AuditEntry{
+			Action:      db.AuditActionDelete,
+			Outcome:     outcome,
+			Error:       errMsg,
+			Trigger:     db.AuditTriggerUser,
+			FromMailbox: t.mailbox,
+			MessageID:   ev.MessageID,
+			Sender:      ev.Sender,
+			Subject:     ev.Subject,
+			CategoryID:  ev.CategoryID,
+			Confidence:  ev.Confidence,
+		})
+	}
+	auditErr := store.RecordAudit(audits...)
+	if expungeErr != nil {
+		return 0, expungeErr
+	}
+	if auditErr != nil {
+		return 0, auditErr
 	}
 	if err := store.MarkJunkedEventsDeleted(messageIDs); err != nil {
 		return 0, err

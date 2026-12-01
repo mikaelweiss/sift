@@ -291,9 +291,25 @@ func (w *Watcher) processNewMessages(ctx context.Context, c *imapclient.Client, 
 				log.Printf("abuse reply check %s UID %d failed: %v", mailbox, uid, repErr)
 			} else if handled {
 				actionTaken := "abuse_reply"
-				if actErr := archiveMessages(c, []goimap.UID{msg.UID}, mailbox, boxes); actErr != nil {
+				actErr := archiveMessages(c, []goimap.UID{msg.UID}, mailbox, boxes)
+				if actErr != nil {
 					log.Printf("archive abuse reply %s UID %d failed: %v", mailbox, uid, actErr)
 					actionTaken = "error"
+				}
+				if to, touched := auditDestination("archive", mailbox, boxes); touched {
+					outcome, errMsg := db.AuditOutcome(actErr)
+					_ = w.store.RecordAudit(db.AuditEntry{
+						Action:      db.AuditActionArchive,
+						Outcome:     outcome,
+						Error:       errMsg,
+						Trigger:     db.AuditTriggerRealtime,
+						FromMailbox: mailbox,
+						ToMailbox:   to,
+						MessageID:   input.MessageID,
+						Sender:      input.SenderEmail,
+						Subject:     input.Subject,
+						Detail:      "Abuse report reply",
+					})
 				}
 				_ = w.store.RecordEmailEvent(db.EmailEvent{
 					Mailbox:      mailbox,
@@ -319,9 +335,26 @@ func (w *Watcher) processNewMessages(ctx context.Context, c *imapclient.Client, 
 
 		actionTaken := decision.Action
 		if decision.Action == "junk" || decision.Action == "delete" {
-			if actErr := applySpamAction(c, []goimap.UID{msg.UID}, decision.Action, mailbox, boxes); actErr != nil {
+			actErr := applySpamAction(c, []goimap.UID{msg.UID}, decision.Action, mailbox, boxes)
+			if actErr != nil {
 				log.Printf("apply %s to %s UID %d failed: %v", decision.Action, mailbox, uid, actErr)
 				actionTaken = "error"
+			}
+			if to, touched := auditDestination(decision.Action, mailbox, boxes); touched {
+				outcome, errMsg := db.AuditOutcome(actErr)
+				_ = w.store.RecordAudit(db.AuditEntry{
+					Action:      decision.Action,
+					Outcome:     outcome,
+					Error:       errMsg,
+					Trigger:     db.AuditTriggerRealtime,
+					FromMailbox: mailbox,
+					ToMailbox:   to,
+					MessageID:   input.MessageID,
+					Sender:      input.SenderEmail,
+					Subject:     input.Subject,
+					CategoryID:  decision.CategoryID,
+					Confidence:  decision.Confidence,
+				})
 			}
 		}
 

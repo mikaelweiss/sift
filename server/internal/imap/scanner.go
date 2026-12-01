@@ -711,14 +711,31 @@ func (s *Scanner) applyBatch(ctx context.Context, c *imapclient.Client, jobID st
 
 	var events []db.EmailEvent
 	var results []db.ScanResult
+	var audits []db.AuditEntry
 	var candidates []abuse.Candidate
 	for _, r := range b.msgs {
 		if r.err != nil {
 			continue
 		}
 		actionTaken := r.decision.Action
-		if failed[actionTaken] {
+		if failed[actionTaken] != nil {
 			actionTaken = "error"
+		}
+		if to, touched := auditDestination(r.decision.Action, b.mailbox, boxes); touched && isSpamAction(r.decision.Action) {
+			outcome, errMsg := db.AuditOutcome(failed[r.decision.Action])
+			audits = append(audits, db.AuditEntry{
+				Action:      r.decision.Action,
+				Outcome:     outcome,
+				Error:       errMsg,
+				Trigger:     db.AuditTriggerScan,
+				FromMailbox: b.mailbox,
+				ToMailbox:   to,
+				MessageID:   r.input.MessageID,
+				Sender:      r.input.SenderEmail,
+				Subject:     r.input.Subject,
+				CategoryID:  r.decision.CategoryID,
+				Confidence:  r.decision.Confidence,
+			})
 		}
 		events = append(events, db.EmailEvent{
 			Mailbox:      b.mailbox,
@@ -739,6 +756,9 @@ func (s *Scanner) applyBatch(ctx context.Context, c *imapclient.Client, jobID st
 			candidates = append(candidates, cand)
 		}
 	}
+	if err := s.store.RecordAudit(audits...); err != nil {
+		log.Printf("scan %s record audit failed: %v", b.mailbox, err)
+	}
 	if err := s.store.RecordEmailEvents(events); err != nil {
 		log.Printf("scan %s record events failed: %v", b.mailbox, err)
 	}
@@ -748,13 +768,13 @@ func (s *Scanner) applyBatch(ctx context.Context, c *imapclient.Client, jobID st
 	s.considerAbuse(ctx, candidates)
 }
 
-// applySpamActions runs junk before delete and reports which actions failed.
-func applySpamActions(c *imapclient.Client, uidsByAction map[string][]goimap.UID, mailbox string, boxes spamMailboxes) map[string]bool {
-	failed := map[string]bool{}
+// applySpamActions runs junk before delete and returns the error of each action that failed.
+func applySpamActions(c *imapclient.Client, uidsByAction map[string][]goimap.UID, mailbox string, boxes spamMailboxes) map[string]error {
+	failed := map[string]error{}
 	for _, action := range []string{"junk", "delete"} {
 		if err := applySpamAction(c, uidsByAction[action], action, mailbox, boxes); err != nil {
 			log.Printf("%s in %s failed: %v", action, mailbox, err)
-			failed[action] = true
+			failed[action] = err
 		}
 	}
 	return failed
@@ -863,6 +883,7 @@ func (s *Scanner) runApply(ctx context.Context, job db.ScanJob) {
 
 			var appliedIDs []int64
 			var events []db.EmailEvent
+			var audits []db.AuditEntry
 			var candidates []abuse.Candidate
 			for _, r := range chunk {
 				appliedIDs = append(appliedIDs, r.ID)
@@ -870,8 +891,24 @@ func (s *Scanner) runApply(ctx context.Context, job db.ScanJob) {
 					continue
 				}
 				actionTaken := r.Action
-				if failed[actionTaken] {
+				if failed[actionTaken] != nil {
 					actionTaken = "error"
+				}
+				if to, touched := auditDestination(r.Action, mailbox, boxes); touched && isSpamAction(r.Action) {
+					outcome, errMsg := db.AuditOutcome(failed[r.Action])
+					audits = append(audits, db.AuditEntry{
+						Action:      r.Action,
+						Outcome:     outcome,
+						Error:       errMsg,
+						Trigger:     db.AuditTriggerScan,
+						FromMailbox: mailbox,
+						ToMailbox:   to,
+						MessageID:   r.MessageID,
+						Sender:      r.Sender,
+						Subject:     r.Subject,
+						CategoryID:  r.CategoryID,
+						Confidence:  r.Confidence,
+					})
 				}
 				events = append(events, db.EmailEvent{
 					Mailbox:      mailbox,
@@ -893,6 +930,9 @@ func (s *Scanner) runApply(ctx context.Context, job db.ScanJob) {
 						candidates = append(candidates, cand)
 					}
 				}
+			}
+			if err := s.store.RecordAudit(audits...); err != nil {
+				log.Printf("apply %s record audit failed: %v", mailbox, err)
 			}
 			if err := s.store.RecordEmailEvents(events); err != nil {
 				log.Printf("apply %s record events failed: %v", mailbox, err)

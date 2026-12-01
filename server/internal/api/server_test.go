@@ -152,3 +152,40 @@ func TestPairingAuthAndCRUD(t *testing.T) {
 		t.Fatalf("expected form-only domain deleted, got %v", remaining)
 	}
 }
+
+func TestListAuditParsesFilters(t *testing.T) {
+	store, err := db.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if err := store.RecordAudit(
+		db.AuditEntry{Action: db.AuditActionJunk, Outcome: db.AuditOutcomeOK, Trigger: db.AuditTriggerRealtime, Sender: "a+promo@shop.test", Subject: "Sale"},
+		db.AuditEntry{Action: db.AuditActionDelete, Outcome: db.AuditOutcomeFailed, Trigger: db.AuditTriggerScan, Sender: "scam@evil.test", Subject: "Verify"},
+	); err != nil {
+		t.Fatal(err)
+	}
+	srv := NewServer(store, nil, nil, nil, NewHub(), "0.1.0", "")
+
+	get := func(query string) (int, []db.AuditEntry) {
+		rec := httptest.NewRecorder()
+		srv.handleListAudit(rec, httptest.NewRequest(http.MethodGet, "/api/audit?"+query, nil))
+		var body struct {
+			Entries []db.AuditEntry `json:"entries"`
+		}
+		_ = json.NewDecoder(rec.Body).Decode(&body)
+		return rec.Code, body.Entries
+	}
+	if code, entries := get("outcome=failed&action=delete"); code != http.StatusOK || len(entries) != 1 || entries[0].Sender != "scam@evil.test" {
+		t.Fatalf("filtered %d %+v", code, entries)
+	}
+	if _, entries := get("q=a%2Bpromo"); len(entries) != 1 {
+		t.Fatalf("search %+v", entries)
+	}
+	if _, entries := get("limit=1"); len(entries) != 1 || entries[0].Action != db.AuditActionDelete {
+		t.Fatalf("limit %+v", entries)
+	}
+	if code, _ := get("before=abc"); code != http.StatusBadRequest {
+		t.Fatalf("bad before returned %d", code)
+	}
+}

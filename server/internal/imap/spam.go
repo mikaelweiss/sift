@@ -117,6 +117,21 @@ func applySpamAction(c *imapclient.Client, uids []goimap.UID, action, source str
 	}
 }
 
+// auditDestination returns where an action leaves a message, or false when the action would not touch it.
+// An empty destination means the message is erased.
+func auditDestination(action, source string, boxes spamMailboxes) (string, bool) {
+	switch action {
+	case "junk":
+		return boxes.junk, source != boxes.junk
+	case "delete":
+		return "", true
+	case "archive":
+		return boxes.archive, boxes.archive != "" && !strings.EqualFold(source, boxes.archive)
+	default:
+		return "", false
+	}
+}
+
 // expungeUIDs removes exactly these UIDs. A plain EXPUNGE would also remove anything else flagged \Deleted.
 func expungeUIDs(c *imapclient.Client, uids goimap.UIDSet) error {
 	if err := c.Store(uids, &goimap.StoreFlags{Op: goimap.StoreFlagsAdd, Silent: true, Flags: []goimap.Flag{goimap.FlagDeleted}}, nil).Close(); err != nil {

@@ -398,6 +398,36 @@ struct MailingListsResponse: Codable, Sendable {
     var lists: [MailingList]
 }
 
+struct AuditEntry: Codable, Identifiable, Equatable, Sendable {
+    var id: Int64
+    var occurredAt: String
+    var action: String
+    var outcome: String
+    var error: String
+    var trigger: String
+    var fromMailbox: String
+    var toMailbox: String
+    var messageID: String
+    var sender: String
+    var subject: String
+    var categoryID: String
+    var confidence: Double
+    var detail: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, action, outcome, error, trigger, sender, subject, confidence, detail
+        case occurredAt = "occurred_at"
+        case fromMailbox = "from_mailbox"
+        case toMailbox = "to_mailbox"
+        case messageID = "message_id"
+        case categoryID = "category_id"
+    }
+}
+
+struct AuditResponse: Codable, Sendable {
+    var entries: [AuditEntry]
+}
+
 struct PairedDevice: Codable, Identifiable, Equatable, Sendable {
     var id: String
     var name: String

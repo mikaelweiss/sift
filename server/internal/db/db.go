@@ -532,6 +532,28 @@ func (s *Store) migrate() error {
 				`ALTER TABLE mailing_lists ADD COLUMN dismissed_at TEXT NOT NULL DEFAULT ''`,
 			},
 		},
+		{
+			version: 10,
+			stmts: []string{
+				`CREATE TABLE IF NOT EXISTS audit_log (
+					id INTEGER PRIMARY KEY AUTOINCREMENT,
+					occurred_at TEXT NOT NULL,
+					action TEXT NOT NULL,
+					outcome TEXT NOT NULL,
+					error TEXT NOT NULL DEFAULT '',
+					trigger TEXT NOT NULL,
+					from_mailbox TEXT NOT NULL DEFAULT '',
+					to_mailbox TEXT NOT NULL DEFAULT '',
+					message_id TEXT NOT NULL DEFAULT '',
+					sender TEXT NOT NULL DEFAULT '',
+					subject TEXT NOT NULL DEFAULT '',
+					category_id TEXT NOT NULL DEFAULT '',
+					confidence REAL NOT NULL DEFAULT 0,
+					detail TEXT NOT NULL DEFAULT ''
+				)`,
+				`CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action, id)`,
+			},
+		},
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)

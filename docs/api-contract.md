@@ -111,6 +111,10 @@ All `/api/*` endpoints require `Authorization: Bearer <device_token>` except:
 - `POST /api/abuse/sync` -> `{"processed": N, "archived": M, "bans_found": K, "banned_count": T}` (scans recent INBOX and Archive for abuse replies, records bans and learned form-only desks, and archives inbox replies)
 - `DELETE /api/abuse/form-only/{domain}` -> `204 No Content` (removes an auto-learned form-only abuse domain)
 
+### Audit Log
+- `GET /api/audit?action=&outcome=&q=&before=&limit=` -> `{"entries": [AuditEntry]}` (newest first. `action` is `junk`, `delete`, `archive`, `unsubscribe` or `abuse_report`. `outcome` is `ok`, `partial` or `failed`. `q` searches sender, subject and detail. `before` is the last `id` of the previous page. `limit` defaults to 100, max 500)
+- `AuditEntry`: `{"id", "occurred_at", "action", "outcome", "error", "trigger", "from_mailbox", "to_mailbox", "message_id", "sender", "subject", "category_id", "confidence", "detail"}`. `trigger` is `realtime`, `scan`, `user`, `auto` or `abuse_sync`. An empty `to_mailbox` on a delete means the message was erased. Entries never hold message bodies.
+
 ### Live Event Stream (SSE)
 - `GET /api/events` (`text/event-stream`, authenticated via `Authorization: Bearer <token>`)
 - Events:

@@ -4,6 +4,7 @@ struct MainTabView: View {
     @Environment(AppState.self) private var appState
     @State private var showJunk = false
     @State private var showMailingLists = false
+    @State private var showHistory = false
 
     var body: some View {
         @Bindable var bindableState = appState
@@ -76,6 +77,13 @@ struct MainTabView: View {
                         .help("Review spam in Junk and delete it permanently")
 
                         Button {
+                            showHistory = true
+                        } label: {
+                            Image(systemName: "clock.arrow.circlepath")
+                        }
+                        .help("History of every action Sift took")
+
+                        Button {
                             appState.showSettings = true
                         } label: {
                             Image(systemName: "gearshape")
@@ -93,6 +101,10 @@ struct MainTabView: View {
                 }
                 .sheet(isPresented: $showMailingLists) {
                     MailingListsSheet()
+                        .environment(appState)
+                }
+                .sheet(isPresented: $showHistory) {
+                    HistorySheet()
                         .environment(appState)
                 }
                 .sheet(isPresented: $bindableState.showSettings) {

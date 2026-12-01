@@ -174,6 +174,21 @@ final class APIClient {
         _ = try await sendRaw("DELETE", path: "/api/devices/\(id)")
     }
 
+    func listAudit(action: String?, failedOnly: Bool, query: String, before: Int64?, limit: Int) async throws -> [AuditEntry] {
+        var components = URLComponents()
+        components.path = "/api/audit"
+        var items = [URLQueryItem(name: "limit", value: String(limit))]
+        if let action { items.append(URLQueryItem(name: "action", value: action)) }
+        if failedOnly { items.append(URLQueryItem(name: "outcome", value: "failed")) }
+        if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
+        if let before { items.append(URLQueryItem(name: "before", value: String(before))) }
+        components.queryItems = items
+        // Go decodes a literal plus in a query as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let resp: AuditResponse = try await send("GET", path: components.string ?? "/api/audit")
+        return resp.entries
+    }
+
     func dailyStats(days: Int) async throws -> DailyStatsResponse {
         try await send("GET", path: "/api/stats/daily?days=\(days)")
     }

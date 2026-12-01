@@ -254,6 +254,26 @@ func TestScanLiveMovesSpamToJunk(t *testing.T) {
 	if matches, err := run.store.ListScanMatches(job.ID); err != nil || len(matches) != messages/4 {
 		t.Fatalf("listed %d matches (err %v), want all %d", len(matches), err, messages/4)
 	}
+	assertAudit(t, run.store, map[string]int{"junk ok scan >Junk": messages / 4})
+}
+
+// assertAudit compares audit entries grouped as "action outcome trigger >to".
+func assertAudit(t *testing.T, store *db.Store, want map[string]int) {
+	t.Helper()
+	entries, err := store.ListAudit(db.AuditFilter{Limit: 500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, e := range entries {
+		if e.Sender == "" || e.Subject == "" || e.MessageID == "" || e.FromMailbox == "" {
+			t.Fatalf("audit entry is missing message details: %+v", e)
+		}
+		got[e.Action+" "+e.Outcome+" "+e.Trigger+" >"+e.ToMailbox]++
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("audit %v, want %v", got, want)
+	}
 }
 
 func TestJunkListsAndDeletesOnlySiftMail(t *testing.T) {
@@ -308,6 +328,10 @@ func TestJunkListsAndDeletesOnlySiftMail(t *testing.T) {
 	if _, err := DeleteFromJunk(run.store, listing.UIDValidity+1, uids); err == nil {
 		t.Fatal("delete with a stale UIDVALIDITY succeeded")
 	}
+	assertAudit(t, run.store, map[string]int{
+		"junk ok scan >Junk": spam,
+		"delete ok user >":   40,
+	})
 }
 
 func TestApplyDryRunMovesSpamAndRecordsEveryVerdict(t *testing.T) {
@@ -341,6 +365,7 @@ func TestApplyDryRunMovesSpamAndRecordsEveryVerdict(t *testing.T) {
 	if err != nil || len(junked) != messages/4 {
 		t.Fatalf("recorded %d junk events (err %v), want %d", len(junked), err, messages/4)
 	}
+	assertAudit(t, run.store, map[string]int{"junk ok scan >Junk": messages / 4})
 }
 
 func TestPermanentDeleteGoesThroughJunkAndLeavesNoCopy(t *testing.T) {
@@ -355,6 +380,7 @@ func TestPermanentDeleteGoesThroughJunkAndLeavesNoCopy(t *testing.T) {
 	if got := mailboxCount(t, run.addr, "INBOX") + mailboxCount(t, run.addr, "Archive"); got != messages-messages/4 {
 		t.Fatalf("INBOX and Archive hold %d, want %d", got, messages-messages/4)
 	}
+	assertAudit(t, run.store, map[string]int{"delete ok scan >": messages / 4})
 }
 
 // iCloud advertises UIDPLUS but not MOVE, so moves fall back to COPY + STORE + UID EXPUNGE.

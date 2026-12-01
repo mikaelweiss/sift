@@ -209,6 +209,12 @@ func TestApprovedReportsSendInBackgroundAndRecordEachRecipient(t *testing.T) {
 	if failed != 1 || len(netcraftMessages) != 1 {
 		t.Fatalf("failed %d deliveries, netcraft calls %d", failed, len(netcraftMessages))
 	}
+	audit, _ := store.ListAudit(db.AuditFilter{})
+	if len(audit) != 1 || audit[0].Action != db.AuditActionAbuseReport || audit[0].Outcome != db.AuditOutcomePartial ||
+		audit[0].Trigger != db.AuditTriggerUser || audit[0].Sender != "support@evil.test" ||
+		!strings.Contains(audit[0].Error, "abuse@registrar.evil.test") || !strings.Contains(audit[0].Detail, "Netcraft") {
+		t.Fatalf("audit %+v", audit)
+	}
 	for _, m := range sender.sent {
 		if string(m.Attachment) == "" || m.AttachmentName != "evidence.eml" {
 			t.Fatalf("report to %s has no evidence attached", m.To)

@@ -145,7 +145,7 @@ func (s *Service) Consider(ctx context.Context, c Candidate) error {
 	}
 
 	if !cfg.AbuseManualApproval && item.Status == "pending" {
-		return s.Approve(item.ID)
+		return s.approve(item.ID, db.AuditTriggerAuto)
 	}
 	s.notifyQueueChanged()
 	return nil
@@ -153,6 +153,10 @@ func (s *Service) Consider(ctx context.Context, c Candidate) error {
 
 // Approve marks the report as sending and delivers it in the background.
 func (s *Service) Approve(queueID int64) error {
+	return s.approve(queueID, db.AuditTriggerUser)
+}
+
+func (s *Service) approve(queueID int64, trigger string) error {
 	claimed, err := s.store.ClaimAbuseQueueItem(queueID)
 	if err != nil {
 		return err
@@ -164,7 +168,7 @@ func (s *Service) Approve(queueID int64) error {
 	s.sending.Add(1)
 	go func() {
 		defer s.sending.Done()
-		s.deliver(queueID)
+		s.deliver(queueID, trigger)
 	}()
 	return nil
 }
@@ -174,7 +178,7 @@ func (s *Service) WaitForDeliveries() {
 	s.sending.Wait()
 }
 
-func (s *Service) deliver(queueID int64) {
+func (s *Service) deliver(queueID int64, trigger string) {
 	ctx, cancel := context.WithTimeout(context.Background(), deliveryTimeout)
 	defer cancel()
 	defer s.notifyQueueChanged()
@@ -228,6 +232,9 @@ func (s *Service) deliver(queueID int64) {
 	}
 
 	status := deliveryStatus(deliveries)
+	if err := s.store.RecordAudit(reportAudit(item, deliveries, status, trigger)); err != nil {
+		log.Printf("abuse: record audit for %s: %v", item.RootDomain, err)
+	}
 	if err := s.store.RecordAbuseHistory(db.AbuseHistoryEntry{
 		RootDomain: item.RootDomain,
 		SendingIP:  item.SendingIP,
@@ -246,6 +253,42 @@ func (s *Service) deliver(queueID int64) {
 		return
 	}
 	_ = s.store.DeleteAbuseQueueItem(queueID)
+}
+
+func reportAudit(item db.AbuseQueueItem, deliveries []db.AbuseDelivery, status, trigger string) db.AuditEntry {
+	outcome := db.AuditOutcomeOK
+	switch status {
+	case "failed":
+		outcome = db.AuditOutcomeFailed
+	case "partial":
+		outcome = db.AuditOutcomePartial
+	}
+	var recipients, failures []string
+	for _, d := range deliveries {
+		name := d.Address
+		if d.Kind == KindNetcraft {
+			name = "Netcraft"
+		}
+		recipients = append(recipients, name)
+		if !d.OK {
+			failures = append(failures, name+": "+d.Error)
+		}
+	}
+	errMsg := strings.Join(failures, "\n")
+	if len(deliveries) == 0 {
+		errMsg = "No recipient accepts email reports"
+	}
+	return db.AuditEntry{
+		Action:     db.AuditActionAbuseReport,
+		Outcome:    outcome,
+		Error:      errMsg,
+		Trigger:    trigger,
+		Sender:     item.Sender,
+		Subject:    item.Subject,
+		CategoryID: item.CategoryID,
+		Confidence: item.Confidence,
+		Detail:     "Reported " + item.RootDomain + " to " + strings.Join(recipients, ", "),
+	}
 }
 
 func deliveryStatus(deliveries []db.AbuseDelivery) string {

@@ -244,3 +244,41 @@ func TestDismissedMailingListStaysHidden(t *testing.T) {
 		t.Fatalf("lists %+v, want none after dismiss", lists)
 	}
 }
+
+func TestAuditListFiltersSearchesAndPages(t *testing.T) {
+	store, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if err := store.RecordAudit(
+		AuditEntry{Action: AuditActionJunk, Outcome: AuditOutcomeOK, Trigger: AuditTriggerRealtime, Sender: "promo@shop.test", Subject: "50% off"},
+		AuditEntry{Action: AuditActionDelete, Outcome: AuditOutcomeFailed, Error: "expunge: timeout", Trigger: AuditTriggerScan, Sender: "scam@evil.test", Subject: "Verify now"},
+		AuditEntry{Action: AuditActionDelete, Outcome: AuditOutcomeOK, Trigger: AuditTriggerUser, Sender: "scam@evil.test", Subject: "Final notice"},
+		AuditEntry{Action: AuditActionUnsubscribe, Outcome: AuditOutcomeOK, Trigger: AuditTriggerUser, Sender: "news@paper.test", Subject: "Weekly"},
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	all, err := store.ListAudit(AuditFilter{})
+	if err != nil || len(all) != 4 || all[0].Action != AuditActionUnsubscribe || all[0].OccurredAt == "" {
+		t.Fatalf("all %+v (err %v), want 4 newest first", all, err)
+	}
+	if deletes, _ := store.ListAudit(AuditFilter{Action: AuditActionDelete}); len(deletes) != 2 {
+		t.Fatalf("deletes %+v", deletes)
+	}
+	if failed, _ := store.ListAudit(AuditFilter{Outcome: AuditOutcomeFailed}); len(failed) != 1 || failed[0].Error != "expunge: timeout" {
+		t.Fatalf("failed %+v", failed)
+	}
+	if found, _ := store.ListAudit(AuditFilter{Query: "EVIL.test"}); len(found) != 2 {
+		t.Fatalf("search by sender %+v", found)
+	}
+	if found, _ := store.ListAudit(AuditFilter{Query: "50%"}); len(found) != 1 {
+		t.Fatalf("search with a wildcard character %+v", found)
+	}
+	page, _ := store.ListAudit(AuditFilter{Limit: 2})
+	next, _ := store.ListAudit(AuditFilter{Limit: 2, BeforeID: page[1].ID})
+	if len(page) != 2 || len(next) != 2 || next[0].ID >= page[1].ID {
+		t.Fatalf("pages %+v then %+v", page, next)
+	}
+}
