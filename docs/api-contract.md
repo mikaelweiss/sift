@@ -76,8 +76,8 @@ All `/api/*` endpoints require `Authorization: Bearer <device_token>` except:
 
 ### Categories
 - `GET /api/categories` -> `{"categories": [Category]}`
-- `POST /api/categories` (body: `{"name", "description", "enabled", "abuse_eligible"}`) -> `201 Created` (`Category`)
-- `PUT /api/categories/{id}` (body: `{"name", "description", "enabled", "abuse_eligible"}`) -> `200 OK` (`Category`)
+- `POST /api/categories` (body: `{"name", "description", "enabled", "abuse_eligible", "hidden"}`) -> `201 Created` (`Category`)
+- `PUT /api/categories/{id}` (body: `{"name", "description", "enabled", "abuse_eligible", "hidden"}`) -> `200 OK` (`Category`)
 - `DELETE /api/categories/{id}` -> `204 No Content` (custom categories only)
 
 ### Allowlist

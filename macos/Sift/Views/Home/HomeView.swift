@@ -132,7 +132,8 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 220)
             } else {
-                SpamChart(stats: appState.stats, categories: appState.categories, rangeDays: appState.selectedStatsDays)
+                let hiddenIDs = Set(appState.categories.filter(\.hidden).map(\.id))
+                SpamChart(stats: appState.stats.filter { !hiddenIDs.contains($0.categoryID) }, categories: appState.categories, rangeDays: appState.selectedStatsDays)
             }
         }
         .padding(20)

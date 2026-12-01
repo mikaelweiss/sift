@@ -145,6 +145,10 @@ struct SettingsSheet: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: 54, alignment: .center)
+                            Text("Hide")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 54, alignment: .center)
                             Spacer().frame(width: 24)
                         }
                         .padding(.bottom, 2)
@@ -182,6 +186,18 @@ struct SettingsSheet: View {
                                 ))
                                 .labelsHidden()
                                 .frame(width: 54, alignment: .center)
+
+                                Toggle("", isOn: Binding(
+                                    get: { cat.hidden },
+                                    set: { newValue in
+                                        var updated = cat
+                                        updated.hidden = newValue
+                                        Task { await updateCategory(updated) }
+                                    }
+                                ))
+                                .labelsHidden()
+                                .frame(width: 54, alignment: .center)
+                                .help("Hide from the chart")
 
                                 if !cat.builtin {
                                     Button(role: .destructive) {

@@ -83,10 +83,11 @@ struct Category: Codable, Identifiable, Equatable, Sendable {
     var enabled: Bool
     var builtin: Bool
     var abuseEligible: Bool
+    var hidden: Bool
     var createdAt: String
 
     enum CodingKeys: String, CodingKey {
-        case id, name, description, enabled, builtin
+        case id, name, description, enabled, builtin, hidden
         case abuseEligible = "abuse_eligible"
         case createdAt = "created_at"
     }

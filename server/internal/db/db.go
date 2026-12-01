@@ -27,6 +27,7 @@ type Category struct {
 	Enabled       bool   `json:"enabled"`
 	Builtin       bool   `json:"builtin"`
 	AbuseEligible bool   `json:"abuse_eligible"`
+	Hidden        bool   `json:"hidden"`
 	CreatedAt     string `json:"created_at"`
 }
 
@@ -519,6 +520,12 @@ func (s *Store) migrate() error {
 				`CREATE INDEX IF NOT EXISTS idx_abuse_replies_outcome ON abuse_replies(outcome, received_at)`,
 			},
 		},
+		{
+			version: 8,
+			stmts: []string{
+				`ALTER TABLE categories ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0`,
+			},
+		},
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -866,7 +873,7 @@ func (s *Store) SetIMAPCursor(uidValidity, lastUID uint32) error {
 }
 
 func (s *Store) ListCategories() ([]Category, error) {
-	rows, err := s.db.Query(`SELECT id, name, description, enabled, builtin, abuse_eligible, created_at FROM categories ORDER BY builtin DESC, name ASC`)
+	rows, err := s.db.Query(`SELECT id, name, description, enabled, builtin, abuse_eligible, hidden, created_at FROM categories ORDER BY builtin DESC, name ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -875,13 +882,14 @@ func (s *Store) ListCategories() ([]Category, error) {
 	var out []Category
 	for rows.Next() {
 		var c Category
-		var enabled, builtin, abuse int
-		if err := rows.Scan(&c.ID, &c.Name, &c.Description, &enabled, &builtin, &abuse, &c.CreatedAt); err != nil {
+		var enabled, builtin, abuse, hidden int
+		if err := rows.Scan(&c.ID, &c.Name, &c.Description, &enabled, &builtin, &abuse, &hidden, &c.CreatedAt); err != nil {
 			return nil, err
 		}
 		c.Enabled = enabled == 1
 		c.Builtin = builtin == 1
 		c.AbuseEligible = abuse == 1
+		c.Hidden = hidden == 1
 		out = append(out, c)
 	}
 	return out, rows.Err()
@@ -892,9 +900,9 @@ func (s *Store) UpsertCategory(c Category) error {
 		c.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 	}
 	_, err := s.db.Exec(
-		`INSERT INTO categories(id, name, description, enabled, builtin, abuse_eligible, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)
-		 ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, enabled=excluded.enabled, abuse_eligible=excluded.abuse_eligible`,
-		c.ID, c.Name, c.Description, boolToInt(c.Enabled), boolToInt(c.Builtin), boolToInt(c.AbuseEligible), c.CreatedAt,
+		`INSERT INTO categories(id, name, description, enabled, builtin, abuse_eligible, hidden, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, enabled=excluded.enabled, abuse_eligible=excluded.abuse_eligible, hidden=excluded.hidden`,
+		c.ID, c.Name, c.Description, boolToInt(c.Enabled), boolToInt(c.Builtin), boolToInt(c.AbuseEligible), boolToInt(c.Hidden), c.CreatedAt,
 	)
 	return err
 }

@@ -486,6 +486,7 @@ func (s *Server) handleCreateCategory(w http.ResponseWriter, r *http.Request) {
 		Description   string `json:"description"`
 		Enabled       bool   `json:"enabled"`
 		AbuseEligible bool   `json:"abuse_eligible"`
+		Hidden        bool   `json:"hidden"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -503,6 +504,7 @@ func (s *Server) handleCreateCategory(w http.ResponseWriter, r *http.Request) {
 		Enabled:       body.Enabled,
 		Builtin:       false,
 		AbuseEligible: body.AbuseEligible,
+		Hidden:        body.Hidden,
 		CreatedAt:     time.Now().UTC().Format(time.RFC3339),
 	}
 	if err := s.store.UpsertCategory(cat); err != nil {
@@ -519,6 +521,7 @@ func (s *Server) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 		Description   string `json:"description"`
 		Enabled       bool   `json:"enabled"`
 		AbuseEligible bool   `json:"abuse_eligible"`
+		Hidden        bool   `json:"hidden"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -548,6 +551,7 @@ func (s *Server) handleUpdateCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	existing.Enabled = body.Enabled
 	existing.AbuseEligible = body.AbuseEligible
+	existing.Hidden = body.Hidden
 	if err := s.store.UpsertCategory(*existing); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

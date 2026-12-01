@@ -226,8 +226,9 @@ final class APIClient {
             let description: String
             let enabled: Bool
             let abuse_eligible: Bool
+            let hidden: Bool
         }
-        return try await send("PUT", path: "/api/categories/\(category.id)", body: Payload(name: category.name, description: category.description, enabled: category.enabled, abuse_eligible: category.abuseEligible))
+        return try await send("PUT", path: "/api/categories/\(category.id)", body: Payload(name: category.name, description: category.description, enabled: category.enabled, abuse_eligible: category.abuseEligible, hidden: category.hidden))
     }
 
     func deleteCategory(id: String) async throws {
