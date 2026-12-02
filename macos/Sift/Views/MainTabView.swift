@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainTabView: View {
     @Environment(AppState.self) private var appState
+    @Environment(AppUpdater.self) private var updater
     @State private var showJunk = false
     @State private var showMailingLists = false
     @State private var showHistory = false
@@ -110,6 +111,7 @@ struct MainTabView: View {
                 .sheet(isPresented: $bindableState.showSettings) {
                     SettingsSheet()
                         .environment(appState)
+                        .environment(updater)
                 }
         }
     }

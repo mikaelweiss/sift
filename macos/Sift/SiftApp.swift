@@ -1,14 +1,9 @@
-import Sparkle
 import SwiftUI
 
 @main
 struct SiftApp: App {
     @State private var appState = AppState()
-    private let updaterController = SPUStandardUpdaterController(
-        startingUpdater: true,
-        updaterDelegate: nil,
-        userDriverDelegate: nil
-    )
+    @State private var updater = AppUpdater()
 
     var body: some Scene {
         WindowGroup {
@@ -20,6 +15,7 @@ struct SiftApp: App {
                 }
             }
             .environment(appState)
+            .environment(updater)
             .frame(minWidth: 780, minHeight: 540)
             .sheet(item: $appState.incomingPairRequest) { request in
                 PairingApprovalSheet(request: request)
@@ -32,7 +28,7 @@ struct SiftApp: App {
         .defaultSize(width: 920, height: 640)
         .commands {
             CommandGroup(after: .appInfo) {
-                CheckForUpdatesView(updater: updaterController.updater)
+                CheckForUpdatesView(updater: updater)
             }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") {

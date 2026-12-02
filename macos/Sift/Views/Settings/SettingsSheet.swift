@@ -5,12 +5,14 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     case allowlist = "Allowlist"
     case credentials = "iCloud & AI"
     case server = "Server & Macs"
+    case updates = "Updates"
 
     var id: String { rawValue }
 }
 
 struct SettingsSheet: View {
     @Environment(AppState.self) private var appState
+    @Environment(AppUpdater.self) private var updater
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedSection: SettingsSection = .filtering
@@ -85,6 +87,8 @@ struct SettingsSheet: View {
                     credentialsTab
                 case .server:
                     serverTab
+                case .updates:
+                    updatesTab
                 }
             }
             .padding(16)
@@ -454,6 +458,57 @@ struct SettingsSheet: View {
             .listStyle(.bordered)
         }
         .padding(4)
+    }
+
+    private var updatesTab: some View {
+        GroupBox("Sift") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Version \(updater.currentVersion)")
+                    .font(.callout)
+
+                HStack(spacing: 10) {
+                    if case .available = updater.status {
+                        Button("Download and Install") {
+                            updater.showUpdateWindow()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    } else {
+                        Button(updater.status == .checking ? "Checking…" : "Check for Updates") {
+                            updater.checkForUpdates()
+                        }
+                        .disabled(updater.status == .checking || !updater.canCheckForUpdates)
+                    }
+                    updateStatusLabel
+                    Spacer()
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(4)
+    }
+
+    @ViewBuilder
+    private var updateStatusLabel: some View {
+        switch updater.status {
+        case .idle, .checking:
+            EmptyView()
+        case .upToDate:
+            Label("Sift is up to date.", systemImage: "checkmark.circle.fill")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        case .available(let version):
+            Text("Version \(version) is available.")
+                .font(.callout)
+        case .unsupported(let reason):
+            Text(reason)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        case .failed(let message):
+            Text("Update check failed: \(message)")
+                .font(.callout)
+                .foregroundStyle(.red)
+        }
     }
 
     private func scheduleAutoSave(delayMs: UInt64) {

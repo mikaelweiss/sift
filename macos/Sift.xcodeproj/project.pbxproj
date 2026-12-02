@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A60445069D98DA17028FC2A /* AppUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05048DA0B79D0C3E2685AA88 /* AppUpdater.swift */; };
 		12FCE239EBC9FC345313EB75 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBC9ACE79689993E40CFC0F3 /* APIClient.swift */; };
 		1475AA1ED090804DA606A8E3 /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 718E7609041F00376B595FC9 /* SettingsSheet.swift */; };
 		18ABB6A64AEA0B07CC865BC3 /* MailingListsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 937B409B99B4A2F9443FC9D7 /* MailingListsSheet.swift */; };
@@ -33,6 +34,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		05048DA0B79D0C3E2685AA88 /* AppUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdater.swift; sourceTree = "<group>"; };
 		08B127D3491D0E77696F1D55 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		21861BA9911FF6336EF70DCB /* CheckForUpdatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckForUpdatesView.swift; sourceTree = "<group>"; };
 		2F06CAD34054A75E1B9F91D4 /* AbuseReviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AbuseReviewSheet.swift; sourceTree = "<group>"; };
@@ -116,6 +118,7 @@
 			children = (
 				FBC9ACE79689993E40CFC0F3 /* APIClient.swift */,
 				9AB23A488E5A7510A70C2BDF /* AppState.swift */,
+				05048DA0B79D0C3E2685AA88 /* AppUpdater.swift */,
 				4D194972EABBD91A3218E363 /* HostDiscovery.swift */,
 				6695A94A8E9F5AE6228FC155 /* KeychainStore.swift */,
 				D8DEB2D3F525A1E23D5BF7E5 /* SSEClient.swift */,
@@ -203,7 +206,7 @@
 			path = Onboarding;
 			sourceTree = "<group>";
 		};
-		"TEMP_184ECDD6-1C90-4769-AEFD-7D4482272514" /* Resources */ = {
+		"TEMP_D9469800-D390-42EB-9572-889A5390E5E5" /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -290,6 +293,7 @@
 				7C4659542B105788BB5D01A0 /* APIModels.swift in Sources */,
 				C990F02E97530ECE86890AF1 /* AbuseReviewSheet.swift in Sources */,
 				5715B7EF5F203B8B709B8113 /* AppState.swift in Sources */,
+				0A60445069D98DA17028FC2A /* AppUpdater.swift in Sources */,
 				470A714CBA43CF26929679F3 /* CheckForUpdatesView.swift in Sources */,
 				B83CC5586F88360D9E091F80 /* HistoricalScanView.swift in Sources */,
 				1BABFFDECFD2B554D20695EA /* HistorySheet.swift in Sources */,
