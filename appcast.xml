@@ -65,5 +65,17 @@
         sparkle:edSignature="Qr5PGZ7DF60Z6AHzp3Hfsti3BH7eJchqpHk0UegDcFtkU1mNOmFaQvnG2U4CPBkRcXY4RYgbE+zndJDitlfyCQ==" length="24284678"
         type="application/octet-stream"/>
     </item>
+    <item>
+      <title>Version 0.1.20</title>
+      <pubDate>Wed, 09 Dec 2026 16:17:13 +0000</pubDate>
+      <sparkle:version>21</sparkle:version>
+      <sparkle:shortVersionString>0.1.20</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/mikaelweiss/sift/releases/tag/v0.1.20</sparkle:releaseNotesLink>
+      <enclosure
+        url="https://github.com/mikaelweiss/sift/releases/download/v0.1.20/Sift.dmg"
+        sparkle:edSignature="hvjjZtT4nfv5Ev9PUKKKL+2JEax/OcI4VXtrk4ylNVpLTJZBJsRdE7RH76zH3u1U20zSlMUpCDhxt1CC/lHUBQ==" length="24285229"
+        type="application/octet-stream"/>
+    </item>
   </channel>
 </rss>
