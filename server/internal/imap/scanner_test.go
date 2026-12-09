@@ -238,6 +238,45 @@ func TestScanDryRunClassifiesEveryMessageConcurrently(t *testing.T) {
 	}
 }
 
+func mailboxFlags(t *testing.T, addr, mailbox string) [][]goimap.Flag {
+	t.Helper()
+	c, err := imapclient.DialInsecure(addr, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.Login("user", "pass").Wait(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := c.Select(mailbox, &goimap.SelectOptions{ReadOnly: true}).Wait()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data.NumMessages == 0 {
+		return nil
+	}
+	var all goimap.SeqSet
+	all.AddRange(1, 0)
+	msgs, err := c.Fetch(all, &goimap.FetchOptions{Flags: true}).Collect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := make([][]goimap.Flag, len(msgs))
+	for i, m := range msgs {
+		out[i] = m.Flags
+	}
+	return out
+}
+
+func hasFlag(flags []goimap.Flag, target goimap.Flag) bool {
+	for _, f := range flags {
+		if f == target {
+			return true
+		}
+	}
+	return false
+}
+
 func TestScanLiveMovesSpamToJunk(t *testing.T) {
 	const messages = 400
 	run := runScan(t, messages, false)
@@ -247,6 +286,16 @@ func TestScanLiveMovesSpamToJunk(t *testing.T) {
 	}
 	if got := mailboxCount(t, addr, "Junk"); got != messages/4 {
 		t.Fatalf("Junk has %d messages, want %d", got, messages/4)
+	}
+	for i, flags := range mailboxFlags(t, addr, "Junk") {
+		if !hasFlag(flags, goimap.FlagSeen) {
+			t.Fatalf("Junk message %d is unread (flags %v), want \\Seen", i, flags)
+		}
+	}
+	for i, flags := range mailboxFlags(t, addr, "INBOX") {
+		if hasFlag(flags, goimap.FlagSeen) {
+			t.Fatalf("untouched INBOX message %d was marked read (flags %v)", i, flags)
+		}
 	}
 	if got := mailboxCount(t, addr, "INBOX") + mailboxCount(t, addr, "Archive"); got != messages-messages/4 {
 		t.Fatalf("INBOX and Archive hold %d messages, want %d", got, messages-messages/4)
@@ -414,5 +463,24 @@ func TestSpamInTrashMovesToJunk(t *testing.T) {
 	}
 	if got := mailboxCount(t, run.addr, "Junk"); got != 40/4+3 {
 		t.Fatalf("Junk holds %d, want %d", got, 40/4+3)
+	}
+}
+
+func TestMoveToJunkMarksReadWithoutMoveSupport(t *testing.T) {
+	testServerCaps = goimap.CapSet{goimap.CapIMAP4rev1: {}, goimap.CapUIDPlus: {}}
+	t.Cleanup(func() { testServerCaps = goimap.CapSet{goimap.CapIMAP4rev1: {}, goimap.CapIMAP4rev2: {}} })
+
+	run := runScan(t, 20, false)
+	if run.job.Status != "completed" {
+		t.Fatalf("status %q: %s", run.job.Status, run.job.ErrorMsg)
+	}
+	flags := mailboxFlags(t, run.addr, "Junk")
+	if len(flags) != 5 {
+		t.Fatalf("Junk has %d messages, want 5", len(flags))
+	}
+	for i, f := range flags {
+		if !hasFlag(f, goimap.FlagSeen) {
+			t.Fatalf("Junk message %d is unread (flags %v), want \\Seen", i, f)
+		}
 	}
 }

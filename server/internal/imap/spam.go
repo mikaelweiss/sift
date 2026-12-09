@@ -69,8 +69,8 @@ func archiveMessages(c *imapclient.Client, uids []goimap.UID, source string, box
 	return nil
 }
 
-// applySpamAction moves spam into Junk, which trains iCloud's filter, including spam sitting in Trash. A delete moves
-// first and then expunges the moved copies from Junk. The client is left with source selected.
+// applySpamAction marks spam read and moves it into Junk, which trains iCloud's filter, including spam sitting in
+// Trash. A delete moves first and then expunges the moved copies from Junk. The client is left with source selected.
 func applySpamAction(c *imapclient.Client, uids []goimap.UID, action, source string, boxes spamMailboxes) error {
 	if len(uids) == 0 {
 		return nil
@@ -85,6 +85,7 @@ func applySpamAction(c *imapclient.Client, uids []goimap.UID, action, source str
 		if source == boxes.junk {
 			return nil
 		}
+		_ = c.Store(uidSet, &goimap.StoreFlags{Op: goimap.StoreFlagsAdd, Silent: true, Flags: []goimap.Flag{goimap.FlagSeen}}, nil).Close()
 		if _, err := c.Move(uidSet, boxes.junk).Wait(); err != nil {
 			return fmt.Errorf("move to %s: %w", boxes.junk, err)
 		}
