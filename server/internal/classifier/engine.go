@@ -15,6 +15,13 @@ import (
 
 const maxBodySnippetLen = 2500
 
+// Adult mail gets a lower bar because seeing it is the harm Sift exists to prevent.
+// On real mail, adult lures scored 0.77 and up while legitimate mail stayed under 0.2.
+const (
+	adultCategoryID = "adult_explicit"
+	adultThreshold  = 0.6
+)
+
 var urlRegex = regexp.MustCompile(`https?://[^\s"'<>()]+`)
 
 type EmailInput struct {
@@ -172,6 +179,9 @@ func (s *Snapshot) Evaluate(ctx context.Context, in EmailInput) (Decision, error
 			topID = id
 		}
 	}
+	if adultScore := scores[adultCategoryID]; adultScore >= adultThreshold {
+		topID, topScore = adultCategoryID, adultScore
+	}
 
 	dec := Decision{
 		Action:     "keep",
@@ -191,6 +201,10 @@ func (s *Snapshot) Evaluate(ctx context.Context, in EmailInput) (Decision, error
 	deleteThreshold := s.cfg.DeleteThreshold
 	if deleteThreshold <= 0 {
 		deleteThreshold = 0.95
+	}
+	if topID == adultCategoryID {
+		junkThreshold = min(junkThreshold, adultThreshold)
+		deleteThreshold = min(deleteThreshold, adultThreshold)
 	}
 	if topScore >= junkThreshold {
 		dec.Action = "junk"

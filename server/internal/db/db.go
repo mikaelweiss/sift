@@ -554,6 +554,12 @@ func (s *Store) migrate() error {
 				`CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action, id)`,
 			},
 		},
+		{
+			version: 11,
+			stmts: []string{
+				`UPDATE categories SET description = 'Sexual or romantic bait from strangers: pornographic sites, explicit offers, hookup and adult dating spam, escort ads, fake notifications that a woman sent a message, wants to chat, or invited the recipient to a private or group chat, ''remember me?'' messages from unknown women, teasers for locked or private photos, videos, or galleries, and webcam or NSFW solicitations, even when the wording avoids explicit terms.' WHERE id = 'adult_explicit' AND description = 'Unsolicited pornographic websites, sexually explicit offers, adult dating spam, escort ads, and NSFW solicitations.'`,
+			},
+		},
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -586,6 +592,9 @@ func (s *Store) migrate() error {
 
 	return s.seedBuiltinCategories()
 }
+
+// adultExplicitDescription names the lure styles because most adult spam avoids explicit words to slip past filters.
+const adultExplicitDescription = "Sexual or romantic bait from strangers: pornographic sites, explicit offers, hookup and adult dating spam, escort ads, fake notifications that a woman sent a message, wants to chat, or invited the recipient to a private or group chat, 'remember me?' messages from unknown women, teasers for locked or private photos, videos, or galleries, and webcam or NSFW solicitations, even when the wording avoids explicit terms."
 
 func (s *Store) seedBuiltinCategories() error {
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -633,7 +642,7 @@ func (s *Store) seedBuiltinCategories() error {
 		{
 			ID:            "adult_explicit",
 			Name:          "Adult & Explicit Content",
-			Description:   "Unsolicited pornographic websites, sexually explicit offers, adult dating spam, escort ads, and NSFW solicitations.",
+			Description:   adultExplicitDescription,
 			Enabled:       true,
 			Builtin:       true,
 			AbuseEligible: true,

@@ -3,6 +3,7 @@ package imap
 import (
 	"bytes"
 	"encoding/base64"
+	"html"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -17,9 +18,12 @@ import (
 
 var (
 	htmlTagRegex    = regexp.MustCompile(`<[^>]+>`)
-	whitespaceRegex = regexp.MustCompile(`\s+`)
-	dmarcRegex      = regexp.MustCompile(`dmarc=([a-z]+)[^;]*?header\.from=([a-z0-9.-]+)`)
-	angleURLRegex   = regexp.MustCompile(`<([^>]+)>`)
+	hiddenHTMLRegex = regexp.MustCompile(`(?is)<(style|script)\b.*?</(style|script)\s*>|<!--.*?-->`)
+	// Marketing mail pads its preview text with these, which would otherwise fill the snippet Jev reads.
+	invisibleCharRegex = regexp.MustCompile(`[\x{00AD}\x{034F}\x{200B}-\x{200F}\x{2060}\x{FEFF}]`)
+	whitespaceRegex    = regexp.MustCompile(`\s+`)
+	dmarcRegex         = regexp.MustCompile(`dmarc=([a-z]+)[^;]*?header\.from=([a-z0-9.-]+)`)
+	angleURLRegex      = regexp.MustCompile(`<([^>]+)>`)
 )
 
 // trustedAuthServ lists the authserv-ids iCloud stamps on inbound mail.
@@ -187,7 +191,8 @@ func extractBodyText(contentType, transferEncoding string, r io.Reader) (plain s
 	rawStr := string(data)
 
 	if strings.EqualFold(mediaType, "text/html") {
-		stripped := htmlTagRegex.ReplaceAllString(rawStr, " ")
+		stripped := htmlTagRegex.ReplaceAllString(hiddenHTMLRegex.ReplaceAllString(rawStr, " "), " ")
+		stripped = invisibleCharRegex.ReplaceAllString(html.UnescapeString(stripped), "")
 		stripped = whitespaceRegex.ReplaceAllString(stripped, " ")
 		return strings.TrimSpace(stripped), rawStr
 	}

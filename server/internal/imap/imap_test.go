@@ -52,6 +52,24 @@ func TestParseRawMessageMultipartHTMLAndHeaders(t *testing.T) {
 	}
 }
 
+func TestParseRawMessageDropsHiddenHTML(t *testing.T) {
+	raw := strings.Join([]string{
+		"From: Promo <deals@promo.example.com>",
+		"Subject: Hello",
+		"MIME-Version: 1.0",
+		"Content-Type: text/html; charset=UTF-8",
+		"",
+		"<html><head><title>Private Gallery</title><style>body { color: red; }</style>" +
+			"<script>track()</script></head><body><!-- tracking -->" +
+			"<div>Preview\u200c \u200c \u00ad</div><p>Tom &amp; Jerry</p></body></html>",
+	}, "\r\n")
+
+	in := ParseRawMessage(1, 1, time.Time{}, []byte(raw))
+	if in.BodySnippet != "Private Gallery Preview Tom & Jerry" {
+		t.Fatalf("unexpected snippet %q", in.BodySnippet)
+	}
+}
+
 func TestParseRawMessageTrustsOnlyTheFirstICloudDMARCVerdict(t *testing.T) {
 	msg := func(authResults ...string) []byte {
 		var lines []string

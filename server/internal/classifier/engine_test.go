@@ -146,3 +146,35 @@ func TestBuiltinAllowlistRequiresDMARC(t *testing.T) {
 		t.Fatalf("apple.com mail without DMARC skipped classification: %+v", forged)
 	}
 }
+
+func TestAdultLureBeatsHigherScoringCategory(t *testing.T) {
+	store, err := db.Open(t.TempDir())
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer store.Close()
+	cfg, _ := store.GetSettings()
+	cfg.DeleteEnabled = true
+	_ = store.SaveSettings(cfg)
+
+	stub := &stubEvaluator{scores: map[string]float64{"adult_explicit": 0.77, "phishing_scams": 0.83}}
+	engine := NewEngine(store, stub)
+	in := EmailInput{From: "Courtney <stranger@gmail.test>", Subject: "Important message update"}
+
+	dec, err := engine.Evaluate(context.Background(), in)
+	if err != nil {
+		t.Fatalf("eval: %v", err)
+	}
+	if dec.CategoryID != "adult_explicit" || dec.Action != "delete" {
+		t.Fatalf("expected adult lure deleted, got %+v", dec)
+	}
+
+	stub.scores["adult_explicit"] = 0.2
+	dec, err = engine.Evaluate(context.Background(), in)
+	if err != nil {
+		t.Fatalf("eval: %v", err)
+	}
+	if dec.CategoryID != "phishing_scams" || dec.Action != "keep" {
+		t.Fatalf("expected low adult score to leave the normal thresholds, got %+v", dec)
+	}
+}
