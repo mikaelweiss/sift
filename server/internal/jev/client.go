@@ -49,8 +49,9 @@ type Criteria struct {
 }
 
 type NoulQuestion struct {
-	Type         string    `json:"type"`
-	Instructions string    `json:"instructions"`
+	Type string `json:"type"`
+	// Instructions is a string or a JSON-encodable value that holds the question beside the data it refers to.
+	Instructions any       `json:"instructions"`
 	Criteria     *Criteria `json:"criteria,omitempty"`
 }
 

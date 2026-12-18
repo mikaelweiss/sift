@@ -97,17 +97,7 @@ func (e *Engine) Snapshot() (*Snapshot, error) {
 			continue
 		}
 		catByID[c.ID] = c
-		questions[c.ID] = jev.NoulQuestion{
-			Type: "noul",
-			Instructions: fmt.Sprintf(
-				"Does this incoming email belong to the blocked spam category %q (%s)?",
-				c.Name, c.Description,
-			),
-			Criteria: &jev.Criteria{
-				True:  fmt.Sprintf("The email clearly matches %s and is unwanted spam, bulk promotion, or unsolicited outreach.", c.Name),
-				False: "The email is personal, transactional, security/auth, receipt/billing, or an onboarding, welcome, or account/subscription setup email for a service the recipient signed up for, or does not match this category.",
-			},
-		}
+		questions[c.ID] = categoryQuestion(c)
 	}
 
 	eval := e.evaluator
@@ -122,6 +112,32 @@ func (e *Engine) Snapshot() (*Snapshot, error) {
 		allowlist: allowlist,
 		eval:      eval,
 	}, nil
+}
+
+type categoryInstructions struct {
+	Question string          `json:"question"`
+	Category categoryContext `json:"category"`
+}
+
+type categoryContext struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+// categoryQuestion asks about quoted text explicitly because spam follow-ups often carry the pitch only in the quoted original.
+// The false criterion says "someone the recipient knows" because cold pitches pose as personal email.
+func categoryQuestion(c db.Category) jev.NoulQuestion {
+	return jev.NoulQuestion{
+		Type: "noul",
+		Instructions: categoryInstructions{
+			Question: "Does this incoming email belong to the blocked spam category `category`? Judge the whole email, including any quoted or forwarded earlier message.",
+			Category: categoryContext{Name: c.Name, Description: c.Description},
+		},
+		Criteria: &jev.Criteria{
+			True:  fmt.Sprintf("The email matches %s and is unwanted spam, bulk promotion, or unsolicited outreach.", c.Name),
+			False: "The email is a genuine conversation with someone the recipient knows, transactional, security/auth, receipt/billing, or an onboarding, welcome, or account/subscription setup email for a service the recipient signed up for, or does not match this category.",
+		},
+	}
 }
 
 func (e *Engine) Evaluate(ctx context.Context, in EmailInput) (Decision, error) {

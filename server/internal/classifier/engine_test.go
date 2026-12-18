@@ -2,6 +2,8 @@ package classifier
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/mikaelweiss/sift/server/internal/db"
@@ -176,5 +178,32 @@ func TestAdultLureBeatsHigherScoringCategory(t *testing.T) {
 	}
 	if dec.CategoryID != "phishing_scams" || dec.Action != "keep" {
 		t.Fatalf("expected low adult score to leave the normal thresholds, got %+v", dec)
+	}
+}
+
+func TestCategoryQuestionSendsCategoryAsStructuredData(t *testing.T) {
+	q := categoryQuestion(db.Category{Name: "Cold Sales & Outreach", Description: "Unsolicited pitches."})
+	raw, err := json.Marshal(q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded struct {
+		Instructions struct {
+			Question string `json:"question"`
+			Category struct {
+				Name        string `json:"name"`
+				Description string `json:"description"`
+			} `json:"category"`
+		} `json:"instructions"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	in := decoded.Instructions
+	if !strings.Contains(in.Question, "`category`") || !strings.Contains(in.Question, "quoted") {
+		t.Fatalf("question must reference `category` and quoted text: %q", in.Question)
+	}
+	if in.Category.Name != "Cold Sales & Outreach" || in.Category.Description != "Unsolicited pitches." {
+		t.Fatalf("category not passed through: %+v", in.Category)
 	}
 }

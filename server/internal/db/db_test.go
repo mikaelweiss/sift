@@ -282,3 +282,42 @@ func TestAuditListFiltersSearchesAndPages(t *testing.T) {
 		t.Fatalf("pages %+v then %+v", page, next)
 	}
 }
+
+func TestTunedCategoryDescriptionsReplaceOnlyBuiltinText(t *testing.T) {
+	dir := t.TempDir()
+	store, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const custom = "My own cold sales rules."
+	for _, stmt := range []string{
+		`UPDATE categories SET description = 'Bulk promotional blasts, discount offers, retail sales, and mass advertising emails. Excludes onboarding, welcome, and account or subscription setup emails.' WHERE id = 'marketing_promotions'`,
+		`UPDATE categories SET description = '` + custom + `' WHERE id = 'cold_sales'`,
+		`DELETE FROM schema_migrations WHERE version = 12`,
+	} {
+		if _, err := store.db.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store.Close()
+
+	reopened, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	cats, err := reopened.ListCategories()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, c := range cats {
+		got[c.ID] = c.Description
+	}
+	if got["marketing_promotions"] != marketingPromotionsDescription {
+		t.Fatalf("marketing description not upgraded: %q", got["marketing_promotions"])
+	}
+	if got["cold_sales"] != custom {
+		t.Fatalf("custom cold sales description overwritten: %q", got["cold_sales"])
+	}
+}

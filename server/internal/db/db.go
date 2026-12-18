@@ -560,6 +560,13 @@ func (s *Store) migrate() error {
 				`UPDATE categories SET description = 'Sexual or romantic bait from strangers: pornographic sites, explicit offers, hookup and adult dating spam, escort ads, fake notifications that a woman sent a message, wants to chat, or invited the recipient to a private or group chat, ''remember me?'' messages from unknown women, teasers for locked or private photos, videos, or galleries, and webcam or NSFW solicitations, even when the wording avoids explicit terms.' WHERE id = 'adult_explicit' AND description = 'Unsolicited pornographic websites, sexually explicit offers, adult dating spam, escort ads, and NSFW solicitations.'`,
 			},
 		},
+		{
+			version: 12,
+			stmts: []string{
+				`UPDATE categories SET description = 'Bulk promotional blasts pushing a sale: discount codes, percent-off deals, countdowns, holiday sales, upsells, and mass advertising. A sale or discount push counts even from a company the recipient knows. Excludes product updates, launch announcements, changelogs, and feature news from a tool or service the recipient uses, and excludes onboarding, welcome, and account or subscription setup emails.' WHERE id = 'marketing_promotions' AND description = 'Bulk promotional blasts, discount offers, retail sales, and mass advertising emails. Excludes onboarding, welcome, and account or subscription setup emails.'`,
+				`UPDATE categories SET description = 'Unsolicited sales pitches and service offers from strangers: freelancers or agencies offering web design, app development, SEO, marketing, or UGC; lead generation; recruiter spam; cold partnership or collaboration requests. Includes follow-up bumps such as ''any update on my previous message?'' where the pitch appears only in quoted earlier text, and fake reply threads with subjects like ''Re: Meeting'' that the recipient never started. Excludes product updates and launch announcements from a tool or service the recipient uses.' WHERE id = 'cold_sales' AND description = 'Unsolicited B2B sales pitches, lead generation outreach, recruiter spam, and cold partnership requests from strangers.'`,
+			},
+		},
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -594,6 +601,13 @@ func (s *Store) migrate() error {
 }
 
 // adultExplicitDescription names the lure styles because most adult spam avoids explicit words to slip past filters.
+// Naming concrete pitch styles lifts freelancer follow-ups over the Junk threshold.
+// The product-news exclusion keeps launch emails from tools the recipient uses under it.
+const (
+	marketingPromotionsDescription = "Bulk promotional blasts pushing a sale: discount codes, percent-off deals, countdowns, holiday sales, upsells, and mass advertising. A sale or discount push counts even from a company the recipient knows. Excludes product updates, launch announcements, changelogs, and feature news from a tool or service the recipient uses, and excludes onboarding, welcome, and account or subscription setup emails."
+	coldSalesDescription           = "Unsolicited sales pitches and service offers from strangers: freelancers or agencies offering web design, app development, SEO, marketing, or UGC; lead generation; recruiter spam; cold partnership or collaboration requests. Includes follow-up bumps such as 'any update on my previous message?' where the pitch appears only in quoted earlier text, and fake reply threads with subjects like 'Re: Meeting' that the recipient never started. Excludes product updates and launch announcements from a tool or service the recipient uses."
+)
+
 const adultExplicitDescription = "Sexual or romantic bait from strangers: pornographic sites, explicit offers, hookup and adult dating spam, escort ads, fake notifications that a woman sent a message, wants to chat, or invited the recipient to a private or group chat, 'remember me?' messages from unknown women, teasers for locked or private photos, videos, or galleries, and webcam or NSFW solicitations, even when the wording avoids explicit terms."
 
 func (s *Store) seedBuiltinCategories() error {
@@ -610,7 +624,7 @@ func (s *Store) seedBuiltinCategories() error {
 		{
 			ID:            "marketing_promotions",
 			Name:          "Marketing & Promotions",
-			Description:   "Bulk promotional blasts, discount offers, retail sales, and mass advertising emails. Excludes onboarding, welcome, and account or subscription setup emails.",
+			Description:   marketingPromotionsDescription,
 			Enabled:       true,
 			Builtin:       true,
 			AbuseEligible: false,
@@ -618,7 +632,7 @@ func (s *Store) seedBuiltinCategories() error {
 		{
 			ID:            "cold_sales",
 			Name:          "Cold Sales & Outreach",
-			Description:   "Unsolicited B2B sales pitches, lead generation outreach, recruiter spam, and cold partnership requests from strangers.",
+			Description:   coldSalesDescription,
 			Enabled:       true,
 			Builtin:       true,
 			AbuseEligible: false,
