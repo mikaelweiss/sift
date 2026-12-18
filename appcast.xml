@@ -89,5 +89,17 @@
         sparkle:edSignature="Z/QY0tOYM4yTweFC95o1HN96Apknd57gR9NCM7PyOFtGB1qovu5xsNgsZ40+kaMsntrR4OcfLsLEsxMy8B7BCQ==" length="24384960"
         type="application/octet-stream"/>
     </item>
+    <item>
+      <title>Version 0.1.22</title>
+      <pubDate>Fri, 18 Dec 2026 22:32:00 +0000</pubDate>
+      <sparkle:version>23</sparkle:version>
+      <sparkle:shortVersionString>0.1.22</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/mikaelweiss/sift/releases/tag/v0.1.22</sparkle:releaseNotesLink>
+      <enclosure
+        url="https://github.com/mikaelweiss/sift/releases/download/v0.1.22/Sift.dmg"
+        sparkle:edSignature="OKEiIHVr3z1BpZpcB6BY38JXZGx/K6XjaeJlI4stCqSg0C8e7VsX+Z840Sg4EGy7+ERzHjE+acGeug0+xQ+0DA==" length="24390545"
+        type="application/octet-stream"/>
+    </item>
   </channel>
 </rss>
