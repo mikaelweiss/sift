@@ -18,7 +18,7 @@ fi
 BUILD=$(( $(awk '/CURRENT_PROJECT_VERSION:/ {gsub(/"/, "", $2); print $2}' "$SPEC") + 1 ))
 sed -i '' -E "s/(MARKETING_VERSION: )\"[^\"]*\"/\1\"$VERSION\"/" "$SPEC"
 sed -i '' -E "s/(CURRENT_PROJECT_VERSION: )\"[^\"]*\"/\1\"$BUILD\"/" "$SPEC"
-xcodegen generate --spec "$SPEC" --quiet
+make -C "$ROOT_DIR" project
 
 git -C "$ROOT_DIR" add macos
 git -C "$ROOT_DIR" commit -m "chore: release v$VERSION"
