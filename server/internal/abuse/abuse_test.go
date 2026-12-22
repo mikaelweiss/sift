@@ -310,7 +310,7 @@ func TestNetcraftReporterSendsRawMessage(t *testing.T) {
 
 func TestFormOnlyAbuseDesksAreSkipped(t *testing.T) {
 	for address, want := range map[string]bool{
-		"abuse@ovh.net":                             false,
+		"abuse@ovh.net": false,
 		"rtr-security-threats@realtimeregister.com": false,
 		"abuse@cloudflare.com":                      false,
 		"abuse@mail.ovhcloud.com":                   false,
