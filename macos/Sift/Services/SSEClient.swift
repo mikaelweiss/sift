@@ -49,7 +49,9 @@ final class SSEClient {
 
                     // Parse raw bytes directly because AsyncBytes.lines strips empty lines that delimit SSE events.
                     for try await byte in bytes {
-                        if Task.isCancelled { break }
+                        if Task.isCancelled {
+                            break
+                        }
                         if byte == 0x0A { // '\n'
                             if lineBuffer.last == 0x0D { // '\r'
                                 lineBuffer.removeLast()
@@ -58,7 +60,7 @@ final class SSEClient {
                             lineBuffer.removeAll(keepingCapacity: true)
 
                             if line.isEmpty {
-                                if !currentEvent.isEmpty && !dataLines.isEmpty {
+                                if !currentEvent.isEmpty, !dataLines.isEmpty {
                                     let payload = dataLines.joined(separator: "\n")
                                     if let parsed = Self.decodeEvent(name: currentEvent, payload: payload) {
                                         onEvent(parsed)
@@ -78,7 +80,9 @@ final class SSEClient {
                         }
                     }
                 } catch {
-                    if Task.isCancelled { break }
+                    if Task.isCancelled {
+                        break
+                    }
                     onConnectionChanged(false)
                     try? await Task.sleep(nanoseconds: backoffSeconds * 1_000_000_000)
                     backoffSeconds = min(backoffSeconds * 2, 30)

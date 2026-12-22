@@ -10,7 +10,7 @@ struct SpamChart: View {
 
     @State private var selectedDate: Date?
 
-    // Swift Charts lays out date units in the current calendar, so buckets must use the same one or every bar shifts a period.
+    /// Swift Charts lays out date units in the current calendar, so buckets must use the same one or every bar shifts a period.
     private static let calendar = Calendar.current
 
     var body: some View {
@@ -80,14 +80,18 @@ enum ChartBucket {
 
     static func forRange(days: Int, earliest: Date?, now: Date, calendar: Calendar) -> ChartBucket {
         switch days {
-        case 1...31: return .day
-        case 32...120: return .week
-        case 121...730: return .month
+        case 1 ... 31: return .day
+        case 32 ... 120: return .week
+        case 121 ... 730: return .month
         default:
             guard let earliest else { return .month }
             let spanDays = calendar.dateComponents([.day], from: earliest, to: now).day ?? 0
-            if spanDays <= 120 { return .week }
-            if spanDays <= 6 * 365 { return .month }
+            if spanDays <= 120 {
+                return .week
+            }
+            if spanDays <= 6 * 365 {
+                return .month
+            }
             return .year
         }
     }
@@ -121,7 +125,9 @@ private struct ChartPoint: Identifiable {
     let start: Date
     let series: ChartSeries
     let count: Int
-    var id: String { "\(start.timeIntervalSince1970)-\(series.name)" }
+    var id: String {
+        "\(start.timeIntervalSince1970)-\(series.name)"
+    }
 }
 
 private struct ChartModel {
@@ -159,20 +165,19 @@ private struct ChartModel {
             }
         }
         self.points = points.sorted { ($0.start, $0.series.slot) < ($1.start, $1.series.slot) }
-        self.series = seriesByID.values.sorted { ($0.slot, $0.name) < ($1.slot, $1.name) }
+        series = seriesByID.values.sorted { ($0.slot, $0.name) < ($1.slot, $1.name) }
         self.totals = totals
 
-        let rangeStart: Date
-        if rangeDays > 0 {
-            rangeStart = calendar.date(byAdding: .day, value: -(rangeDays - 1), to: now) ?? now
+        let rangeStart: Date = if rangeDays > 0 {
+            calendar.date(byAdding: .day, value: -(rangeDays - 1), to: now) ?? now
         } else {
-            rangeStart = earliest ?? now
+            earliest ?? now
         }
         let first = calendar.dateInterval(of: bucket.component, for: rangeStart)?.start ?? rangeStart
         // The server groups days by UTC date, which can run a day ahead of the local date in the evening.
         let newest = max(now, stats.map(\.parsedDate).max() ?? now)
         let last = calendar.dateInterval(of: bucket.component, for: newest)?.end ?? newest
-        self.domain = first...last
+        domain = first ... last
     }
 
     func bucketStart(containing date: Date) -> Date? {

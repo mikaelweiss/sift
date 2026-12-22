@@ -84,7 +84,9 @@ struct HistorySheet: View {
         .task(id: Filter(action: action, failedOnly: failedOnly, query: query)) {
             if entries != nil {
                 try? await Task.sleep(for: .milliseconds(300))
-                if Task.isCancelled { return }
+                if Task.isCancelled {
+                    return
+                }
             }
             await reload()
         }
@@ -109,7 +111,9 @@ struct HistorySheet: View {
                     ForEach(entries) { entry in
                         row(entry)
                             .onAppear {
-                                if entry.id == entries.last?.id { Task { await loadMore() } }
+                                if entry.id == entries.last?.id {
+                                    Task { await loadMore() }
+                                }
                             }
                     }
                     if isLoadingMore {
@@ -158,7 +162,7 @@ struct HistorySheet: View {
                     .font(.caption)
                     .foregroundStyle(failed ? Color.red : Color.primary)
                     .lineLimit(2)
-                if !entry.detail.isEmpty && kind != .unsubscribe {
+                if !entry.detail.isEmpty, kind != .unsubscribe {
                     Text(entry.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -177,18 +181,17 @@ struct HistorySheet: View {
     }
 
     private func summary(_ entry: AuditEntry, kind: AuditAction?) -> String {
-        var description: String
-        switch kind {
+        var description: String = switch kind {
         case .junk, .archive:
-            description = "Moved from \(entry.fromMailbox) to \(entry.toMailbox)"
+            "Moved from \(entry.fromMailbox) to \(entry.toMailbox)"
         case .delete:
-            description = "Deleted permanently from \(entry.fromMailbox)"
+            "Deleted permanently from \(entry.fromMailbox)"
         case .unsubscribe:
-            description = entry.detail.isEmpty ? "Unsubscribed" : "Unsubscribed from \(entry.detail)"
+            entry.detail.isEmpty ? "Unsubscribed" : "Unsubscribed from \(entry.detail)"
         case .abuseReport:
-            description = "Sent abuse report"
+            "Sent abuse report"
         case nil:
-            description = entry.action
+            entry.action
         }
         switch entry.outcome {
         case "failed": description = "Failed: " + description

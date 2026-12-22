@@ -53,7 +53,9 @@ struct HistoricalScanView: View {
         .task(id: appState.latestScan?.status) {
             while appState.latestScan?.status == "running" || appState.latestScan?.status == "applying" {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
-                if Task.isCancelled { break }
+                if Task.isCancelled {
+                    break
+                }
                 await appState.refreshLatestScan()
             }
             if appState.latestScan?.status == "applied" {
@@ -118,7 +120,7 @@ struct HistoricalScanView: View {
                 ProgressView(value: job.progressFraction)
             }
 
-            if job.dryRun && job.status == "completed" && job.spamFound > 0 {
+            if job.dryRun, job.status == "completed", job.spamFound > 0 {
                 HStack(spacing: 10) {
                     Text("Ready to apply these \(job.spamFound) verdicts without re-running Jev.")
                         .font(.caption)
@@ -140,7 +142,7 @@ struct HistoricalScanView: View {
                     .foregroundStyle(.secondary)
             }
 
-            if job.status == "completed" && job.spamFound == 0 {
+            if job.status == "completed", job.spamFound == 0 {
                 Text("Checked \(job.scannedMessages) \(job.scannedMessages == 1 ? "email" : "emails") across your folders and found no spam.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -21,7 +21,7 @@ enum KeychainStore {
         let status = SecItemAdd(addQuery as CFDictionary, nil)
         guard status == errSecSuccess else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(status), userInfo: [
-                NSLocalizedDescriptionKey: "Keychain save failed (status \(status))"
+                NSLocalizedDescriptionKey: "Keychain save failed (status \(status))",
             ])
         }
     }

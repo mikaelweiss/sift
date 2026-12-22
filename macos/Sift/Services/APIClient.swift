@@ -13,7 +13,7 @@ final class PinnedSessionDelegate: NSObject, URLSessionDelegate, URLSessionTaskD
     }
 
     func urlSession(
-        _ session: URLSession,
+        _: URLSession,
         didReceive challenge: URLAuthenticationChallenge,
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
@@ -21,8 +21,8 @@ final class PinnedSessionDelegate: NSObject, URLSessionDelegate, URLSessionTaskD
     }
 
     func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
+        _: URLSession,
+        task _: URLSessionTask,
         didReceive challenge: URLAuthenticationChallenge,
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
@@ -34,13 +34,15 @@ final class PinnedSessionDelegate: NSObject, URLSessionDelegate, URLSessionTaskD
         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-              let trust = challenge.protectionSpace.serverTrust else {
+              let trust = challenge.protectionSpace.serverTrust
+        else {
             completionHandler(.performDefaultHandling, nil)
             return
         }
 
         guard let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
-              let leaf = chain.first else {
+              let leaf = chain.first
+        else {
             completionHandler(.cancelAuthenticationChallenge, nil)
             return
         }
@@ -67,10 +69,10 @@ enum APIClientError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .httpError(let code, let message):
-            return message.isEmpty ? "Server returned HTTP \(code)" : message
+        case let .httpError(code, message):
+            message.isEmpty ? "Server returned HTTP \(code)" : message
         case .invalidResponse:
-            return "Invalid server response"
+            "Invalid server response"
         }
     }
 }
@@ -90,7 +92,7 @@ final class APIClient {
         self.delegate = delegate
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
-        self.session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+        session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
     }
 
     convenience init(connection: ServerConnection) {
@@ -132,7 +134,7 @@ final class APIClient {
         guard let http = response as? HTTPURLResponse else {
             throw APIClientError.invalidResponse
         }
-        guard (200...299).contains(http.statusCode) else {
+        guard (200 ... 299).contains(http.statusCode) else {
             let errText = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
                 ?? String(data: data, encoding: .utf8)
                 ?? ""
@@ -178,10 +180,18 @@ final class APIClient {
         var components = URLComponents()
         components.path = "/api/audit"
         var items = [URLQueryItem(name: "limit", value: String(limit))]
-        if let action { items.append(URLQueryItem(name: "action", value: action)) }
-        if failedOnly { items.append(URLQueryItem(name: "outcome", value: "failed")) }
-        if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
-        if let before { items.append(URLQueryItem(name: "before", value: String(before))) }
+        if let action {
+            items.append(URLQueryItem(name: "action", value: action))
+        }
+        if failedOnly {
+            items.append(URLQueryItem(name: "outcome", value: "failed"))
+        }
+        if !query.isEmpty {
+            items.append(URLQueryItem(name: "q", value: query))
+        }
+        if let before {
+            items.append(URLQueryItem(name: "before", value: String(before)))
+        }
         components.queryItems = items
         // Go decodes a literal plus in a query as a space.
         components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
@@ -365,7 +375,7 @@ private struct AnyEncodable: Encodable {
     private let encodeClosure: (Encoder) throws -> Void
 
     init(_ wrapped: Encodable) {
-        self.encodeClosure = { try wrapped.encode(to: $0) }
+        encodeClosure = { try wrapped.encode(to: $0) }
     }
 
     func encode(to encoder: Encoder) throws {

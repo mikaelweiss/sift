@@ -52,11 +52,11 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         controller.updater.checkForUpdates()
     }
 
-    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+    func updater(_: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         status = .available(version: item.displayVersionString)
     }
 
-    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: Error) {
+    func updaterDidNotFindUpdate(_: SPUUpdater, error: Error) {
         let nsError = error as NSError
         let reason = (nsError.userInfo[SPUNoUpdateFoundReasonKey] as? NSNumber)
             .flatMap { SPUNoUpdateFoundReason(rawValue: $0.int32Value) }
@@ -68,10 +68,12 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         }
     }
 
-    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+    func updater(_: SPUUpdater, didAbortWithError error: Error) {
         let nsError = error as NSError
         let expectedCodes = [SUError.noUpdateError, .installationCanceledError].map { Int($0.rawValue) }
-        if nsError.domain == SUSparkleErrorDomain, expectedCodes.contains(nsError.code) { return }
+        if nsError.domain == SUSparkleErrorDomain, expectedCodes.contains(nsError.code) {
+            return
+        }
         status = .failed(message: nsError.localizedDescription)
     }
 }

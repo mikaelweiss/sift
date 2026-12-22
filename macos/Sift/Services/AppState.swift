@@ -9,7 +9,7 @@ final class AppState {
     var stats: [DailyCategoryStat] = []
     var selectedStatsDays: Int = 30
     var totalBlocked: Int = 0
-    var settings: AppSettings = AppSettings()
+    var settings: AppSettings = .init()
     var categories: [Category] = []
     var allowlist: [AllowlistEntry] = []
     var devices: [PairedDevice] = []
@@ -26,7 +26,9 @@ final class AppState {
     var showAbuseReview: Bool = false
     var abuseReviewShowSent: Bool = false
 
-    var bannedCount: Int { health?.bannedCount ?? 0 }
+    var bannedCount: Int {
+        health?.bannedCount ?? 0
+    }
 
     func openAbuseReview(showSent: Bool = false) {
         abuseReviewShowSent = showSent
@@ -132,30 +134,30 @@ final class AppState {
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     switch event {
-                    case .health(let h):
-                        self.health = h
+                    case let .health(h):
+                        health = h
                     case .emailProcessed:
-                        await self.refreshStats(days: self.selectedStatsDays)
-                    case .pairRequest(let req):
-                        self.incomingPairRequest = req
-                    case .scanProgress(let job):
-                        self.latestScan = job
+                        await refreshStats(days: selectedStatsDays)
+                    case let .pairRequest(req):
+                        incomingPairRequest = req
+                    case let .scanProgress(job):
+                        latestScan = job
                         if job.status == "completed" || job.status == "applied" {
-                            await self.refreshStats(days: self.selectedStatsDays)
-                            await self.refreshAbuseQueue()
+                            await refreshStats(days: selectedStatsDays)
+                            await refreshAbuseQueue()
                         }
                     case .abuseQueue:
-                        await self.refreshAbuseQueue()
+                        await refreshAbuseQueue()
                     }
                 }
             },
             onConnectionChanged: { [weak self] connected in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
-                    let wasConnected = self.isConnected
-                    self.isConnected = connected
-                    if connected && !wasConnected {
-                        await self.refreshAll()
+                    let wasConnected = isConnected
+                    isConnected = connected
+                    if connected, !wasConnected {
+                        await refreshAll()
                     }
                 }
             }
@@ -182,9 +184,9 @@ final class AppState {
         healthMonitorTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
-                guard let self, !Task.isCancelled, self.connection != nil else { break }
-                if !self.isConnected || self.health?.imapConnected != true {
-                    await self.refreshHealthOnly()
+                guard let self, !Task.isCancelled, connection != nil else { break }
+                if !isConnected || health?.imapConnected != true {
+                    await refreshHealthOnly()
                 }
             }
         }
@@ -244,9 +246,11 @@ final class AppState {
         }
     }
 
-    // SwiftUI cancels a view's task when its id changes, which cancels any request it is awaiting.
+    /// SwiftUI cancels a view's task when its id changes, which cancels any request it is awaiting.
     private static func isCancellation(_ error: Error) -> Bool {
-        if error is CancellationError { return true }
+        if error is CancellationError {
+            return true
+        }
         return (error as? URLError)?.code == .cancelled
     }
 

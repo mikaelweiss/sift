@@ -118,7 +118,9 @@ struct MainTabView: View {
 
     private var statusColor: Color {
         guard appState.isConnected else { return .red }
-        if appState.health?.imapConnected == true { return .green }
+        if appState.health?.imapConnected == true {
+            return .green
+        }
         return .orange
     }
 

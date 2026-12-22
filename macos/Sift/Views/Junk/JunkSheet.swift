@@ -84,7 +84,11 @@ struct JunkSheet: View {
         .task { await load() }
         .confirmationDialog(
             "Permanently delete \(pendingDelete.count) \(pendingDelete.count == 1 ? "email" : "emails")?",
-            isPresented: Binding(get: { !pendingDelete.isEmpty }, set: { if !$0 { pendingDelete = [] } })
+            isPresented: Binding(get: { !pendingDelete.isEmpty }, set: {
+                if !$0 {
+                    pendingDelete = []
+                }
+            })
         ) {
             Button("Delete Permanently", role: .destructive) {
                 let uids = pendingDelete

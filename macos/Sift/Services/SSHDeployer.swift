@@ -31,9 +31,9 @@ enum DeployError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .commandFailed(let msg): return msg
-        case .missingBinary(let name): return "Bundled server binary \(name) not found inside app bundle."
-        case .invalidServerStatus(let msg): return "Could not read server status: \(msg)"
+        case let .commandFailed(msg): msg
+        case let .missingBinary(name): "Bundled server binary \(name) not found inside app bundle."
+        case let .invalidServerStatus(msg): "Could not read server status: \(msg)"
         }
     }
 }
@@ -42,7 +42,8 @@ enum SSHDeployer {
     static func bundledBinaryURL(os: String, arch: String) -> URL? {
         let name = "sift-\(os)-\(arch)"
         if let url = Bundle.main.resourceURL?.appendingPathComponent("Binaries/\(name)"),
-           FileManager.default.fileExists(atPath: url.path) {
+           FileManager.default.fileExists(atPath: url.path)
+        {
             return url
         }
         return nil
@@ -54,7 +55,8 @@ enum SSHDeployer {
             let localBin = localBinaryPath()
             if FileManager.default.isExecutableFile(atPath: localBin) {
                 if let status = try? await runLocal(executable: localBin, args: ["status"]),
-                   let parsed = parseStatusOutput(status) {
+                   let parsed = parseStatusOutput(status)
+                {
                     return RemoteHostInfo(
                         os: "darwin",
                         arch: arch,
@@ -147,7 +149,7 @@ enum SSHDeployer {
         }
 
         var code: String? = nil
-        if !isUpdate && status.pairedDevices == 0 {
+        if !isUpdate, status.pairedDevices == 0 {
             let pairOut = try await runLocal(executable: dstPath, args: ["pair"])
             code = extractSixDigitCode(from: pairOut)
         }
@@ -220,7 +222,7 @@ enum SSHDeployer {
         }
 
         var code: String? = nil
-        if !isUpdate && status.pairedDevices == 0 {
+        if !isUpdate, status.pairedDevices == 0 {
             let pairOut = try await runSSH(target: target, command: "\"$HOME/.local/bin/sift\" pair")
             code = extractSixDigitCode(from: pairOut)
         }
@@ -228,10 +230,11 @@ enum SSHDeployer {
     }
 
     private static func waitForLocalStatus(binaryPath: String) async throws -> ParsedStatus {
-        for _ in 0..<15 {
+        for _ in 0 ..< 15 {
             if let out = try? await runLocal(executable: binaryPath, args: ["status"]),
                let parsed = parseStatusOutput(out),
-               let fp = parsed.fingerprint, !fp.isEmpty {
+               let fp = parsed.fingerprint, !fp.isEmpty
+            {
                 return parsed
             }
             try await Task.sleep(nanoseconds: 500_000_000)
@@ -240,10 +243,11 @@ enum SSHDeployer {
     }
 
     private static func waitForRemoteStatus(target: DeployTarget) async throws -> ParsedStatus {
-        for _ in 0..<15 {
+        for _ in 0 ..< 15 {
             if let out = try? await runSSH(target: target, command: "\"$HOME/.local/bin/sift\" status"),
                let parsed = parseStatusOutput(out),
-               let fp = parsed.fingerprint, !fp.isEmpty {
+               let fp = parsed.fingerprint, !fp.isEmpty
+            {
                 return parsed
             }
             try await Task.sleep(nanoseconds: 600_000_000)
@@ -259,7 +263,8 @@ enum SSHDeployer {
 
     private static func parseStatusOutput(_ text: String) -> ParsedStatus? {
         guard let data = text.data(using: .utf8),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else {
             return nil
         }
         let portStr = obj["listen_port"] as? String ?? "8443"
@@ -273,7 +278,8 @@ enum SSHDeployer {
         let pattern = #"\b\d{6}\b"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range, in: text) else {
+              let range = Range(match.range, in: text)
+        else {
             return nil
         }
         return String(text[range])
@@ -344,23 +350,23 @@ enum SSHDeployer {
 
     private static func currentLocalArch() -> String {
         #if arch(arm64)
-        return "arm64"
+            "arm64"
         #else
-        return "amd64"
+            "amd64"
         #endif
     }
 
     private static func normalizeOS(_ raw: String) -> String {
         switch raw.lowercased() {
-        case "darwin": return "darwin"
-        default: return "linux"
+        case "darwin": "darwin"
+        default: "linux"
         }
     }
 
     private static func normalizeArch(_ raw: String) -> String {
         switch raw.lowercased() {
-        case "arm64", "aarch64": return "arm64"
-        default: return "amd64"
+        case "arm64", "aarch64": "arm64"
+        default: "amd64"
         }
     }
 

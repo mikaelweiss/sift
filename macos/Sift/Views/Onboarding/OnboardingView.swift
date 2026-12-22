@@ -47,7 +47,7 @@ struct OnboardingView: View {
     @State private var aiAPIKey = ""
     @State private var aiModel = "jev-latest"
 
-    // Step 3: Categories & Action
+    /// Step 3: Categories & Action
     @State private var draftCategories: [DraftCategory] = [
         DraftCategory(id: "phishing_scams", name: "Phishing & Scams", description: "Fraudulent emails, credential theft, fake invoices.", enabled: true),
         DraftCategory(id: "marketing_promotions", name: "Marketing & Promotions", description: "Commercial promos, discounts, and mass advertising.", enabled: true),
@@ -140,21 +140,21 @@ struct OnboardingView: View {
 
     private var stepNumber: Int {
         switch step {
-        case .selectHost: return 1
-        case .pairExisting: return 1
-        case .credentials: return 2
-        case .categories: return 3
-        case .deploy: return 4
+        case .selectHost: 1
+        case .pairExisting: 1
+        case .credentials: 2
+        case .categories: 3
+        case .deploy: 4
         }
     }
 
     private var stepSubtitle: String {
         switch step {
-        case .selectHost: return "Choose where your 24/7 spam filter server will run."
-        case .pairExisting: return "Sift is already running on this machine. Pair this Mac to connect."
-        case .credentials: return "Connect iCloud Mail and your TypeSafe or OpenRouter API key."
-        case .categories: return "Choose which spam categories to block and how to handle matches."
-        case .deploy: return "Installing and configuring your Sift server."
+        case .selectHost: "Choose where your 24/7 spam filter server will run."
+        case .pairExisting: "Sift is already running on this machine. Pair this Mac to connect."
+        case .credentials: "Connect iCloud Mail and your TypeSafe or OpenRouter API key."
+        case .categories: "Choose which spam categories to block and how to handle matches."
+        case .deploy: "Installing and configuring your Sift server."
         }
     }
 
@@ -246,7 +246,7 @@ struct OnboardingView: View {
                                 ForEach(discovery.sshKeys) { key in
                                     Text(key.name).tag(key.path)
                                 }
-                                if !selectedKeyPath.isEmpty && !discovery.sshKeys.contains(where: { $0.path == selectedKeyPath }) {
+                                if !selectedKeyPath.isEmpty, !discovery.sshKeys.contains(where: { $0.path == selectedKeyPath }) {
                                     Text(URL(fileURLWithPath: selectedKeyPath).lastPathComponent).tag(selectedKeyPath)
                                 }
                             }
@@ -441,7 +441,7 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            if step != .selectHost && !isDeploying {
+            if step != .selectHost, !isDeploying {
                 Button("Back") {
                     pairPollTask?.cancel()
                     errorMessage = nil

@@ -7,7 +7,9 @@ struct AbuseReviewSheet: View {
     private enum Tab: String, CaseIterable, Identifiable {
         case queue = "Waiting for Approval"
         case sent = "Sent Reports"
-        var id: String { rawValue }
+        var id: String {
+            rawValue
+        }
     }
 
     @State private var tab: Tab
@@ -23,7 +25,9 @@ struct AbuseReviewSheet: View {
         _tab = State(initialValue: initialShowSent ? .sent : .queue)
     }
 
-    private var anySending: Bool { appState.abuseQueue.contains(where: \.isSending) }
+    private var anySending: Bool {
+        appState.abuseQueue.contains(where: \.isSending)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,7 +73,9 @@ struct AbuseReviewSheet: View {
         .task(id: anySending) {
             while anySending {
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
-                if Task.isCancelled { break }
+                if Task.isCancelled {
+                    break
+                }
                 await refresh()
             }
         }
@@ -89,7 +95,6 @@ struct AbuseReviewSheet: View {
         }
     }
 
-    @ViewBuilder
     private var historyList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -162,7 +167,7 @@ struct AbuseReviewSheet: View {
                     }
                 }
 
-                if history.isEmpty && bans.isEmpty {
+                if history.isEmpty, bans.isEmpty {
                     emptyState(icon: "paperplane", title: "No reports sent yet", detail: "Approved reports show here with the result for every recipient.")
                         .padding(.top, 80)
                 } else {
@@ -349,28 +354,28 @@ struct AbuseReviewSheet: View {
 
     private func replyIcon(_ outcome: String) -> String {
         switch outcome {
-        case "action_taken": return "checkmark.shield.fill"
-        case "form_only": return "hand.raised.fill"
-        case "bounced": return "exclamationmark.circle.fill"
-        default: return "envelope.fill"
+        case "action_taken": "checkmark.shield.fill"
+        case "form_only": "hand.raised.fill"
+        case "bounced": "exclamationmark.circle.fill"
+        default: "envelope.fill"
         }
     }
 
     private func replyColor(_ outcome: String) -> Color {
         switch outcome {
-        case "action_taken": return .green
-        case "form_only": return .orange
-        case "bounced": return .red
-        default: return .secondary
+        case "action_taken": .green
+        case "form_only": .orange
+        case "bounced": .red
+        default: .secondary
         }
     }
 
     private func replyLabel(_ outcome: String) -> String {
         switch outcome {
-        case "action_taken": return "Action taken"
-        case "form_only": return "Web-form only (skipped)"
-        case "bounced": return "Bounced"
-        default: return "Replied"
+        case "action_taken": "Action taken"
+        case "form_only": "Web-form only (skipped)"
+        case "bounced": "Bounced"
+        default: "Replied"
         }
     }
 

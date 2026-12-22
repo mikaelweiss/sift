@@ -120,7 +120,9 @@ struct DailyCategoryStat: Codable, Identifiable, Sendable {
     var categoryName: String
     var count: Int
 
-    var id: String { "\(day)-\(categoryID)" }
+    var id: String {
+        "\(day)-\(categoryID)"
+    }
 
     /// Local midnight of the day, so the chart's local-calendar buckets keep each day in its own period.
     var parsedDate: Date {
@@ -159,7 +161,9 @@ struct ScanMatch: Codable, Identifiable, Sendable {
     var confidence: Double
     var action: String
 
-    var id: String { "\(mailbox ?? "INBOX")-\(uid)" }
+    var id: String {
+        "\(mailbox ?? "INBOX")-\(uid)"
+    }
 
     enum CodingKeys: String, CodingKey {
         case mailbox, uid, sender, subject, confidence, action
@@ -221,7 +225,9 @@ struct JunkItem: Codable, Identifiable, Sendable {
     var categoryID: String
     var confidence: Double
 
-    var id: UInt32 { uid }
+    var id: UInt32 {
+        uid
+    }
 
     enum CodingKeys: String, CodingKey {
         case uid, sender, subject, confidence
@@ -268,7 +274,9 @@ struct AbuseQueueItem: Codable, Identifiable, Equatable, Sendable {
     var createdAt: String
     var updatedAt: String
 
-    var isSending: Bool { status == "sending" }
+    var isSending: Bool {
+        status == "sending"
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, confidence, targets, subject, sender, status
@@ -381,7 +389,9 @@ struct MailingList: Codable, Identifiable, Equatable, Sendable {
     var unsubscribedAt: String?
     var error: String?
 
-    var id: String { sender }
+    var id: String {
+        sender
+    }
 
     enum CodingKeys: String, CodingKey {
         case sender, error
@@ -484,7 +494,9 @@ struct IncomingPairRequest: Codable, Identifiable, Equatable, Sendable {
     var verificationCode: String
     var expiresAt: String
 
-    var id: String { requestID }
+    var id: String {
+        requestID
+    }
 
     enum CodingKeys: String, CodingKey {
         case requestID = "request_id"
@@ -515,16 +527,24 @@ struct DiscoveredHost: Identifiable, Hashable, Sendable {
         case manual = "Manual"
     }
 
-    var id: String { "\(source.rawValue)-\(address)" }
+    var id: String {
+        "\(source.rawValue)-\(address)"
+    }
+
     var name: String
     var address: String
     var source: Source
     var osHint: String?
-    var isLocal: Bool { source == .local }
+    var isLocal: Bool {
+        source == .local
+    }
 }
 
 struct SSHKeyFile: Identifiable, Hashable, Sendable {
-    var id: String { path }
+    var id: String {
+        path
+    }
+
     var name: String
     var path: String
 }

@@ -7,7 +7,9 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     case server = "Server & Macs"
     case updates = "Updates"
 
-    var id: String { rawValue }
+    var id: String {
+        rawValue
+    }
 }
 
 struct SettingsSheet: View {
@@ -238,7 +240,7 @@ struct SettingsSheet: View {
                         HStack {
                             Text("Move to Junk at: \(Int(draftSettings.junkThreshold * 100))%")
                                 .frame(width: 210, alignment: .leading)
-                            Slider(value: $draftSettings.junkThreshold, in: 0.50...0.99, step: 0.01)
+                            Slider(value: $draftSettings.junkThreshold, in: 0.50 ... 0.99, step: 0.01)
                         }
 
                         Divider()
@@ -248,14 +250,14 @@ struct SettingsSheet: View {
                         HStack {
                             Text("Delete permanently at: \(Int(draftSettings.deleteThreshold * 100))%")
                                 .frame(width: 210, alignment: .leading)
-                            Slider(value: $draftSettings.deleteThreshold, in: 0.70...0.99, step: 0.01)
+                            Slider(value: $draftSettings.deleteThreshold, in: 0.70 ... 0.99, step: 0.01)
                         }
                         .disabled(!draftSettings.deleteEnabled)
                         .opacity(draftSettings.deleteEnabled ? 1 : 0.45)
 
                         Text(draftSettings.deleteEnabled
-                             ? "All spam moves to Junk, which trains iCloud's filter. Spam at or above the delete threshold is then deleted permanently."
-                             : "All detected spam moves to Junk, which trains iCloud's filter. Review it there before deleting.")
+                            ? "All spam moves to Junk, which trains iCloud's filter. Spam at or above the delete threshold is then deleted permanently."
+                            : "All detected spam moves to Junk, which trains iCloud's filter. Review it there before deleting.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -273,11 +275,10 @@ struct SettingsSheet: View {
                         HStack {
                             Text("Report confidence floor: \(Int(draftSettings.abuseMinConfidence * 100))%")
                                 .frame(width: 210, alignment: .leading)
-                            Slider(value: $draftSettings.abuseMinConfidence, in: 0.85...0.99, step: 0.01)
+                            Slider(value: $draftSettings.abuseMinConfidence, in: 0.85 ... 0.99, step: 0.01)
                         }
 
-                        Stepper("Repeat-domain cooldown: \(draftSettings.abuseCooldownDays) days", value: $draftSettings.abuseCooldownDays, in: 1...30)
-
+                        Stepper("Repeat-domain cooldown: \(draftSettings.abuseCooldownDays) days", value: $draftSettings.abuseCooldownDays, in: 1 ... 30)
                     }
                     .padding(8)
                 }
@@ -497,14 +498,14 @@ struct SettingsSheet: View {
             Label("Sift is up to date.", systemImage: "checkmark.circle.fill")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-        case .available(let version):
+        case let .available(version):
             Text("Version \(version) is available.")
                 .font(.callout)
-        case .unsupported(let reason):
+        case let .unsupported(reason):
             Text(reason)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-        case .failed(let message):
+        case let .failed(message):
             Text("Update check failed: \(message)")
                 .font(.callout)
                 .foregroundStyle(.red)
@@ -526,8 +527,12 @@ struct SettingsSheet: View {
         guard let client = appState.apiClient else { return }
         var payload = draftSettings
         payload.abuseEnabled = true
-        if !imapPasswordInput.isEmpty { payload.imapPassword = imapPasswordInput }
-        if !aiAPIKeyInput.isEmpty { payload.aiAPIKey = aiAPIKeyInput }
+        if !imapPasswordInput.isEmpty {
+            payload.imapPassword = imapPasswordInput
+        }
+        if !aiAPIKeyInput.isEmpty {
+            payload.aiAPIKey = aiAPIKeyInput
+        }
         do {
             let updated = try await client.updateSettings(payload)
             appState.settings = updated

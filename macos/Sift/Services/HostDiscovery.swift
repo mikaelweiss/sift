@@ -56,7 +56,7 @@ final class HostDiscovery {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: sshDir, includingPropertiesForKeys: [.isRegularFileKey]) else {
             return []
         }
-        let ignored: Set<String> = ["known_hosts", "known_hosts.old", "authorized_keys", "config"]
+        let ignored: Set = ["known_hosts", "known_hosts.old", "authorized_keys", "config"]
         var keys: [SSHKeyFile] = []
         for url in entries {
             let name = url.lastPathComponent
@@ -66,7 +66,8 @@ final class HostDiscovery {
             if let handle = try? FileHandle(forReadingFrom: url),
                let head = try? handle.read(upToCount: 40),
                let prefix = String(data: head, encoding: .utf8),
-               prefix.contains("PRIVATE KEY") {
+               prefix.contains("PRIVATE KEY")
+            {
                 keys.append(SSHKeyFile(name: name, path: url.path))
             }
         }
@@ -116,7 +117,7 @@ final class HostDiscovery {
         }.value
     }
 
-    nonisolated private static func parseTailscaleStatusJSON(_ data: Data) -> [DiscoveredHost] {
+    private nonisolated static func parseTailscaleStatusJSON(_ data: Data) -> [DiscoveredHost] {
         struct TSStatus: Decodable {
             struct Peer: Decodable {
                 let HostName: String?
@@ -126,10 +127,12 @@ final class HostDiscovery {
                 let Online: Bool?
                 let Tags: [String]?
             }
+
             let Peer: [String: Peer]?
         }
         guard let decoded = try? JSONDecoder().decode(TSStatus.self, from: data),
-              let peers = decoded.Peer else {
+              let peers = decoded.Peer
+        else {
             return []
         }
         var results: [DiscoveredHost] = []
@@ -176,13 +179,13 @@ private final class BonjourSSHScanner: NSObject, NetServiceBrowserDelegate, NetS
         services.removeAll()
     }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
+    func netServiceBrowser(_: NetServiceBrowser, didFind service: NetService, moreComing _: Bool) {
         service.delegate = self
         services.append(service)
         service.resolve(withTimeout: 5.0)
     }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
+    func netServiceBrowser(_: NetServiceBrowser, didRemove service: NetService, moreComing _: Bool) {
         services.removeAll { $0 == service }
         resolvedByName.removeValue(forKey: service.name)
         publish()
@@ -190,7 +193,8 @@ private final class BonjourSSHScanner: NSObject, NetServiceBrowserDelegate, NetS
 
     func netServiceDidResolveAddress(_ sender: NetService) {
         guard let rawHost = sender.hostName?.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-              !rawHost.isEmpty else {
+              !rawHost.isEmpty
+        else {
             return
         }
         resolvedByName[sender.name] = DiscoveredHost(
